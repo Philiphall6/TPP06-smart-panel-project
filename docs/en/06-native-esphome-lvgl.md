@@ -33,7 +33,12 @@ The [reproducible patch](../../esphome-lvgl/esphome-tpp06-lvgl.patch) adds:
 - explicit static `pthread` linkage and a writable `ESPHOME_PREFDIR`;
 - an LVGL colour/touch test and an ARMv5 cross-build script.
 
-It targets ESPHome revision `9bf2bbc` (`dev`, `2026.12.0-dev`) and the official
+**Historical prototype only, not a new OTA recipe:** the uClibc toolchain below
+was later found to require `statx`, unavailable on the panel's 4.4 kernel. Current
+development sources use Device Builder with `host.cross_compile: {}` (Zig/musl).
+See the [runtime checks and remaining qualification](../fr/25-migration-relais-linux.md).
+
+The initial prototype targeted ESPHome revision `9bf2bbc` (`dev`, `2026.12.0-dev`) and the official
 Bootlin ARMv5 EABI/uClibc stable 2026.08-1 toolchain (GCC 15.3):
 
 ```bash
@@ -75,7 +80,8 @@ GitHub.
 
 An ARMv5 cross compiler is still required, but no external build server is
 needed. The external `host` component detects the Home Assistant architecture:
-it uses the Bootlin toolchain on x86-64 and native Zig on Raspberry Pi/aarch64.
+development sources now use native Zig/musl on both x86-64 and Raspberry Pi/aarch64,
+replacing the incompatible x86-64 uClibc default.
 The selected archive is downloaded into Device Builder's cache, SHA-256
 verified, and reused. Every build therefore runs locally inside Home Assistant;
 the initial download takes longer.

@@ -7,7 +7,44 @@ Ne pas lancer une OTA en supposant que cette fonction est déjà validée.
 
 ## Fonctionnement prévu
 
-1. Ouvrir **Paramètres → Wi-Fi → Rechercher les réseaux**. Attendre environ
+### Interrupteur local ON / OFF
+
+La version de développement ajoute **Paramètres → Wi-Fi → Activer ON / Couper
+OFF**. La commande passe par le superviseur Linux, sans Home Assistant. OFF
+désactive les réseaux du supplicant en mémoire, libère le bail DHCP puis abaisse
+`wlan0`. ON relève l'interface, réactive les réseaux et demande un bail. Il ne
+s'agit pas d'une coupure électrique de la puce radio ; Bluetooth et les pilotes
+matériels ne sont pas déchargés.
+
+- Le réseau et sa clé sont conservés ; OFF n'est jamais écrit dans le profil.
+- Au démarrage de Linux, le profil enregistré est repris normalement. À chaque
+  démarrage d'ESPHome, le client demande ON si nécessaire dès que le superviseur
+  est prêt. Aucun état OFF n'est restauré depuis les préférences.
+- Le retour ON reste accessible à l'écran, même sans Wi-Fi ni HA. Le service
+  indépendant des boutons/relais n'est ni arrêté ni reconfiguré.
+- OFF coupe les accès distants (HA, SSH, VNC et OTA). L'écran prévient avant
+  l'appui ; **ne pas essayer OFF à distance sans personne sur place**.
+- Une demande est refusée pendant un essai de réseau ou sa restauration, une
+  OTA repérée, ou sans politique locale hors ligne déjà confirmée. Les appels
+  sont sérialisés dans le même superviseur ; aucune commande relais n'est émise.
+- Le délai habituel est de 10 secondes au maximum avant traitement. ON indique
+  l'activation locale, pas une connexion réussie à la box, Internet ou HA.
+- Un ancien helper Linux n'annonce pas cette capacité : les boutons restent
+  indisponibles. Il faut mettre à jour le helper **et** le firmware, puis faire
+  reprendre le helper lors d'un redémarrage surveillé. Une OTA seule ne suffit pas.
+
+Les tests automatisés couvrent l'aller-retour simulé, le démarrage ON, les
+échecs partiels, les demandes périmées et les conflits OTA/essai de réseau. Un
+essai OFF réel reste une validation distincte sur place.
+
+Sur le panneau de référence, firmware et helper ont été installés ensemble et
+un redémarrage autorisé a confirmé l'état ON, l'API accessible et le service de
+relais disponible. Aucun OFF réel n'a été envoyé à distance. Cela ne valide pas
+encore un cycle OFF/ON physique ni une panne réelle du point d'accès.
+
+### Changer le réseau enregistré
+
+1. Ouvrir **Paramètres → Wi-Fi → Réseaux et mot de passe → Rechercher les réseaux**. Attendre environ
    20 secondes, toucher le réseau souhaité, puis saisir sa clé sur le clavier.
    Le nom est prérempli et le clavier vise le mot de passe masqué. Toucher
    un résultat ne lance pas la connexion. **Saisie manuelle** reste disponible

@@ -1,6 +1,8 @@
 """Opt-in Tk smoke tests. Run on a desktop with TPP06_TEST_TK=1.
 
-All windows stay withdrawn and network calls are forbidden by a mock.
+The root stays withdrawn and network calls are forbidden by a mock. Window
+grabs are stubbed: X11 cannot reliably grab a transient of a withdrawn parent.
+Widgets, consent callbacks and dialog result handling still use real Tk.
 """
 import os
 from pathlib import Path
@@ -20,6 +22,9 @@ class GuiTests(unittest.TestCase):
         self.network = patch("socket.create_connection", side_effect=AssertionError("No device connections in GUI tests"))
         self.network.start()
         self.addCleanup(self.network.stop)
+        grab = patch("tkinter.Toplevel.grab_set")
+        grab.start()
+        self.addCleanup(grab.stop)
         self.root = tk.Tk()
         self.root.withdraw()
         self.app = Assistant(self.root)
@@ -27,7 +32,8 @@ class GuiTests(unittest.TestCase):
         self.root.update_idletasks()
 
     def dispose(self):
-        self.root.after_cancel(self.app.timer)
+        for timer in self.root.tk.call("after", "info"):
+            self.root.after_cancel(timer)
         self.root.destroy()
 
     def wait_job(self):
@@ -138,6 +144,63 @@ class GuiTests(unittest.TestCase):
             capture.assert_called_once()
             self.assertEqual(capture.call_args.args[:3], ("fake-session", data["parent"], data["artifacts"]))
             partial.assert_not_called()
+
+    def test_relay_reboot_form_refuses_unchecked_and_declined_confirmation(self):
+        observed = []
+        def exercise():
+            window = next(child for child in self.root.winfo_children() if child.winfo_class() == "Toplevel")
+            def descendants(widget):
+                for child in widget.winfo_children():
+                    yield child
+                    yield from descendants(child)
+            widgets = list(descendants(window))
+            entry = next(w for w in widgets if w.winfo_class() == "TEntry")
+            checkbox = next(w for w in widgets if w.winfo_class() == "TCheckbutton")
+            proceed = next(w for w in widgets if w.winfo_class() == "TButton" and w.cget("text") == "Continuer")
+            entry.insert(0, "synthetic-operation.json")
+            self.assertFalse(bool(self.root.getvar(checkbox.cget("variable"))))
+            with patch("tkinter.messagebox.showerror") as error:
+                proceed.invoke()
+                error.assert_called_once()
+                self.assertTrue(window.winfo_exists())
+            checkbox.invoke()
+            with patch("tkinter.messagebox.askyesno", return_value=False) as confirm:
+                proceed.invoke()
+                confirm.assert_called_once()
+                self.assertTrue(window.winfo_exists())
+            observed.append(True)
+            window.destroy()
+        self.root.after(100, exercise)
+        with patch.object(self.app, "start") as start:
+            self.app.operation("relay-handoff-reboot")
+            start.assert_not_called()
+        self.assertEqual(observed, [True])
+
+    def test_relay_consent_returned_only_after_acceptance_and_not_remembered(self):
+        observed = []
+        def fill(accept):
+            window = next(child for child in self.root.winfo_children() if child.winfo_class() == "Toplevel")
+            def descendants(widget):
+                for child in widget.winfo_children():
+                    yield child
+                    yield from descendants(child)
+            widgets = list(descendants(window))
+            checkbox = next(w for w in widgets if w.winfo_class() == "TCheckbutton")
+            observed.append(bool(self.root.getvar(checkbox.cget("variable"))))
+            if not accept:
+                window.destroy()
+                return
+            next(w for w in widgets if w.winfo_class() == "TEntry").insert(0, "synthetic-operation.json")
+            checkbox.invoke()
+            with patch("tkinter.messagebox.askyesno", return_value=True):
+                next(w for w in widgets if w.winfo_class() == "TButton" and w.cget("text") == "Continuer").invoke()
+        fields = [("journal", "Journal de bascule des relais", "file")]
+        self.root.after(100, lambda: fill(True))
+        data = self.app.operation_form("Test", fields, "Test", action="relay-handoff-reboot")
+        self.assertIs(data["confirmed_on_site"], True)
+        self.root.after(100, lambda: fill(False))
+        self.assertIsNone(self.app.operation_form("Test", fields, "Test", action="relay-handoff-reboot"))
+        self.assertEqual(observed, [False, False])
 
 
 if __name__ == "__main__":

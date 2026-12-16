@@ -6,6 +6,12 @@ Une interface tactile personnalisable pour le panneau **MOES / Tuya TPP06**,
 reliée à Home Assistant. ESPHome fonctionne sur le **Linux Anyka d’origine** :
 ce n’est pas un ESP32 et il ne faut pas lui envoyer un firmware ESP32.
 
+> **Préparation v0.2 — pas encore une release stable.** Cette branche réunit
+> l’assistant mis à jour, les relais Linux indépendants, VNC et les corrections
+> ESPHome 2026.12.0. Voir les [résultats et vérifications restantes](docs/fr/26-compatibilite-esphome-2026-12.md).
+> Ses imports pointent vers une branche de développement mutable ; pour une
+> installation reproductible, conserver le tag de votre release validée.
+
 **[Dernière release : version, nouveautés et limites](https://github.com/Philiphall6/TPP06-smart-panel-project/releases/latest)** ·
 [Historique des releases](https://github.com/Philiphall6/TPP06-smart-panel-project/releases)
 

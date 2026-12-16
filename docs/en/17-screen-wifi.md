@@ -5,7 +5,7 @@ SSID, a local keyboard, masked password, **Try**, **Confirm** and **Cancel**. Th
 panel's active network has not been changed. Do not install an OTA assuming
 this feature is already commissioned.
 
-Open **Settings → Wi-Fi → Rechercher les reseaux** (Search networks), wait
+Open **Settings → Wi-Fi → Reseaux et mot de passe → Rechercher les reseaux** (Search networks), wait
 about 20 seconds, then tap your network. Its name is filled in and the keyboard
 targets the masked password field. Selecting a result does not connect.
 **Saisie manuelle** (Manual entry) remains available for hidden/missing networks.
@@ -20,6 +20,36 @@ normally ten-second interval; reconnection takes additional time.
 Restoring a profile cannot restore a missing access point. Driver/system
 failures may need on-site recovery. Wi-Fi association does not verify Internet
 or Home Assistant connectivity, neither of which is required to confirm locally.
+
+## Local ON / OFF control
+
+The development interface adds **Settings → Wi-Fi → Activer ON / Couper OFF**.
+The Linux supervisor disables supplicant networks in memory, releases the DHCP
+lease and lowers `wlan0`. ON raises the interface, enables the networks and
+requests a lease. This is not an electrical radio power cut: Bluetooth and the
+hardware drivers are left alone, as is the independent physical-button/relay service.
+
+OFF is never saved in the network profile or ESPHome preferences. Linux starts
+with the saved profile, and each ESPHome startup requests ON when needed once
+the helper is ready. The ON button works locally without HA or Wi-Fi.
+
+OFF disconnects remote access, including HA, SSH, VNC and OTA. Do not test it
+remotely without someone on site. A request is refused during a network trial,
+rollback or detected OTA, or without the already-confirmed offline-local policy.
+Processing normally takes up to ten seconds. ON means locally enabled, not
+successful association or HA connectivity. The UI reports unknown/failed states
+instead of claiming success.
+
+Both the firmware and Linux helper need updating; an older helper leaves these
+controls unavailable. Helper activation requires a supervised restart, not just
+a firmware OTA. Automated tests cover simulated OFF/ON, startup recovery,
+partial failures, stale requests and conflicting transactions; real OFF testing
+remains a separate on-site check.
+
+On the reference panel, the firmware and helper were installed together. One
+authorized restart confirmed ON, a reachable API and an available relay service.
+No real OFF command was sent remotely; a physical OFF/ON cycle and access-point
+outage have not been qualified by that startup check.
 
 ## Local discovery
 

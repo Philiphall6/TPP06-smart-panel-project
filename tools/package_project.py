@@ -6,6 +6,7 @@ Runtime sources are copied unchanged. Omitted documentation links go online.
 No connection to a panel, firmware build, cleanup or installation.
 """
 import argparse
+import ast
 import hashlib
 import io
 import json
@@ -28,8 +29,33 @@ INSTALL_GUIDES = {"docs/fr/21-assistant-ordinateur.md", "docs/en/21-assistant-or
                   "docs/fr/19-ssh-dropbear.md"}
 
 
-def include(name):
-    return name in ASSISTANT_RUNTIME or name in INSTALL_GUIDES or name == "esphome/tpp06-lvgl-complete.yaml"
+def include(name, runtime=None):
+    runtime = ASSISTANT_RUNTIME if runtime is None else runtime
+    return name in runtime or name in INSTALL_GUIDES or name == "esphome/tpp06-lvgl-complete.yaml"
+
+
+def tagged_runtime(source):
+    """Read the tag's literal allowlist; never execute code from an archive.
+
+    A new assistant module must not become a requirement for an older release.
+    Conversely, missing runtime files declared by the selected tag still fail.
+    """
+    data = source.read("tools/package_assistant.py")
+    if len(data) > 65536:
+        raise ValueError("Oversized assistant file list")
+    tree = ast.parse(data)
+    lists = [node.value for node in tree.body if isinstance(node, ast.Assign)
+             and any(isinstance(target, ast.Name) and target.id == "FILES" for target in node.targets)]
+    if len(lists) != 1:
+        raise ValueError("Missing or ambiguous assistant file list")
+    names = ast.literal_eval(lists[0])
+    if not isinstance(names, list) or not names or len(names) > 512 or any(
+            not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_./-]{1,200}", name)
+            or name.startswith("/") or any(part in ("", ".", "..") for part in name.split("/")) for name in names):
+        raise ValueError("Invalid assistant file list")
+    if len(names) != len(set(names)):
+        raise ValueError("Duplicate assistant file list entry")
+    return {name for name in names if not name.startswith(("tests/", "docs/")) and Path(name).name not in OMIT_TOOLS}
 
 
 def rewrite_links(name, text, kept, tag):
@@ -134,9 +160,10 @@ def build(directory, tag):
     commit = subprocess.check_output(["git", "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}"], cwd=ROOT, text=True).strip()
     raw = subprocess.check_output(["git", "archive", "--format=zip", commit], cwd=ROOT)
     with zipfile.ZipFile(io.BytesIO(raw)) as source:
-        selected = {name: source.read(name) for name in source.namelist() if not name.endswith("/") and include(name)}
+        runtime = tagged_runtime(source)
+        selected = {name: source.read(name) for name in source.namelist() if not name.endswith("/") and include(name, runtime)}
         modes = {name: source.getinfo(name).external_attr for name in selected}
-    for required in ROOT_FILES | ASSISTANT_RUNTIME | INSTALL_GUIDES | {"esphome/tpp06-lvgl-complete.yaml"}:
+    for required in ROOT_FILES | runtime | INSTALL_GUIDES | {"esphome/tpp06-lvgl-complete.yaml"}:
         if required not in selected:
             raise ValueError("Missing required file: " + required)
     selected["README.md"] = readme(tag).encode()

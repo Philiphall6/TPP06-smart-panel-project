@@ -1,0 +1,70 @@
+# Vue compacte du tableau de bord dédié « TPP06 ».
+# Entités fictives à adapter. Aucun jeton ni mot de passe.
+# URL : /dashboard-tpp06/tpp06?kiosk
+title: TPP06
+swipe_nav:
+  enable: true
+  enable_mouse_swipe: true
+  enable_on_subviews: true
+  animate: swipe
+  animate_duration: 180
+  prevent_default: true
+  swipe_amount: 20
+  wrap: true
+views:
+  - title: TPP06
+    path: tpp06
+    type: panel
+    cards:
+      - type: glance
+        columns: 4
+        show_name: true
+        show_state: true
+        entities:
+          - entity: weather.tpp06_example
+            name: Météo
+            icon: mdi:weather-partly-cloudy
+          - entity: switch.tpp06_esphome_lvgl_relais_1
+            name: Relais 1
+            icon: mdi:lightbulb
+            tap_action: {action: toggle}
+          - entity: switch.tpp06_esphome_lvgl_relais_2
+            name: Relais 2
+            icon: mdi:movie-open
+            tap_action: {action: toggle}
+          - entity: switch.tpp06_esphome_lvgl_relais_3
+            name: Relais 3
+            icon: mdi:glass-cocktail
+            tap_action: {action: toggle}
+          - entity: sensor.tpp06_esphome_lvgl_signal_wi_fi_linux
+            name: Wi‑Fi
+            icon: mdi:wifi
+          - entity: sensor.tpp06_esphome_lvgl_stockage_disponible_et_total
+            name: OTA
+            icon: mdi:hard-drive
+          - entity: sensor.tpp06_esphome_lvgl_memoire_disponible_et_totale
+            name: RAM
+            icon: mdi:memory
+          - entity: sensor.tpp06_esphome_lvgl_liaison_reseau_linux
+            name: Linux
+            icon: mdi:lan-connect
+          - entity: switch.tpp06_esphome_lvgl_bip_au_toucher
+            name: Bip
+            icon: mdi:volume-high
+            tap_action: {action: toggle}
+          - entity: number.tpp06_esphome_lvgl_luminosite_ecran
+            name: Écran
+            icon: mdi:brightness-6
+            tap_action: {action: more-info}
+          - entity: switch.tpp06_esphome_lvgl_detection_bluetooth_ble
+            name: BLE
+            icon: mdi:bluetooth
+            tap_action: {action: toggle}
+          - entity: button.tpp06_esphome_lvgl_reveiller_ecran
+            name: Réveil
+            icon: mdi:monitor-eye
+            tap_action:
+              action: call-service
+              service: button.press
+              target:
+                entity_id: button.tpp06_esphome_lvgl_reveiller_ecran

@@ -12,6 +12,7 @@ import webbrowser
 import tpp06_assistant_core as core
 import tpp06_assistant_resources as resources
 from tpp06_assistant_i18n import Language, Widgets, Dialogs
+from tpp06_release import VERSION
 
 
 class Assistant:
@@ -34,7 +35,7 @@ class Assistant:
         self.tools_dir = str(resources.default_tools())
         self.tab_titles = []
         self.status = tk.StringVar(value="Prêt — aucune connexion automatique")
-        root.title("Assistant TPP06 · Installation et maintenance")
+        root.title(f"Assistant TPP06 · Installation et maintenance — {VERSION}")
         root.geometry("960x760")
         root.minsize(780, 640)
         root.protocol("WM_DELETE_WINDOW", self.close)
@@ -79,6 +80,7 @@ class Assistant:
         files = self.scroll_page(tabs, "2. Sauvegarde et fichiers")
         installation = self.scroll_page(tabs, "3. Installer / administrer")
         recovery = self.scroll_page(tabs, "4. Reprendre / vérifier")
+        relays = self.scroll_page(tabs, "5. Relais locaux")
         self.row(help_page, "Python — site officiel", "Installer Python 3.11 ou plus récent avec Tcl/Tk. Ne pas choisir le paquet embeddable Windows.",
                  lambda: webbrowser.open(resources.SOFTWARE["python"]))
         self.row(help_page, "ADB — Android Platform Tools", "Télécharger pour Windows ou Linux, extraire le ZIP entier, puis choisir platform-tools/adb.exe (Windows) ou adb (Linux). Android Studio n’est pas nécessaire.",
@@ -91,14 +93,14 @@ class Assistant:
                  lambda: self.guide("19-ssh-dropbear.md"))
 
         self.row(access, "Vérifier cet ordinateur", "Python, ADB et dépendances ; aucun contact avec le panneau.", self.pc)
-        self.row(access, "Vérifier les accès réseau", "Teste uniquement les cinq ports connus sur l’IP saisie.", self.ports)
+        self.row(access, "Vérifier les accès réseau", "Teste SSH, API, OTA et maintenance ; ADB est contrôlé séparément.", self.ports)
         self.row(access, "Lire le mot de passe d’origine", "Demande confirmation ; le mot de passe reste masqué et n’est pas enregistré.", self.read_password)
         self.row(access, "Lire l’état Linux", "ADB déjà activé et mot de passe root requis. Ne touche pas aux relais.", self.diagnose)
         self.row(files, "Sauvegarde NAND après ADB", "Toutes les partitions exposées, données + OOB, deux lectures. Pas de restauration NAND automatique.", lambda: self.operation("nand"))
         self.row(files, "Contrôler une copie NAND", "Empreintes et tailles sur le PC ; ne certifie pas une restauration.", self.nand_archive)
         self.row(files, "Sauvegarde partielle Cutter", "Archive Cutter privée et contrôlée, PAS une image NAND complète.", self.backup)
         self.row(files, "Contrôler une sauvegarde", "Contrôle local du contenu et de la fiche SHA-256, sans extraction ni restauration.", self.archive)
-        self.row(files, "Contrôler un programme ESPHome", "Vérifie le format ARMv5 sans l’exécuter. Ne compile et n’installe rien.", self.firmware)
+        self.row(files, "Contrôler un programme ESPHome", "Vérifie ARMv5, le backend relais et le diagnostic Linux, sans exécuter ni installer le programme.", self.firmware)
         self.row(files, "Ouvrir le guide de l’assistant", "Fonctions disponibles, limites et prochaines étapes.",
                  lambda: self.guide("21-assistant-ordinateur.md"))
 
@@ -111,9 +113,32 @@ class Assistant:
                      lambda: self.operation("logo"), lambda: self.operation("ssh"), lambda: self.operation("esphome"))
         for action, callback in zip(core.ACTIONS, callbacks):
             self.row(installation, action.title, action.detail, callback)
+        ttk.Label(relays, text="Migration expérimentale — boutons indépendants de l’interface",
+                  wraplength=800, font=("TkDefaultFont", 12, "bold")).pack(anchor="w")
+        ttk.Label(relays, text="Outils → préparation → contrôle → bascule → contrôle → reboot séparé.\n"
+                  "Réservé à un panneau déjà sous ESPHome. Après une erreur, contrôler le journal ; ne pas recommencer.",
+                  wraplength=800).pack(anchor="w", pady=8)
+        self.row(relays, "Préparer les outils de contrôle des relais",
+                 "Copie privée vérifiée des outils manquants ; aucun pilote, réseau ou démarrage modifié.",
+                 lambda: self.operation("relay-tools"))
+        self.row(relays, "Préparer les relais indépendants (expérimental)",
+                 "Panneau déjà sous ESPHome : sauvegardes privées et candidats inactifs uniquement. Aucun basculement des pilotes.",
+                 lambda: self.operation("relay-stage"))
         self.row(recovery, "Démarrer ESPHome préparé", "Un seul reboot, journal préalable ; refus si le démarrage a déjà été demandé.", lambda: self.operation("reboot"))
         self.row(recovery, "Vérifier / reprendre le premier boot", "Contrôle MAC, processus et API chiffrée pendant 120 secondes ; ne renvoie aucun reboot.", lambda: self.operation("verify"))
         self.row(recovery, "Réconcilier une écriture du logo", "Après une déconnexion : lire le résultat et comparer la NAND, jamais réécrire.", lambda: self.operation("logo-status"))
+        self.row(relays, "Contrôler la préparation des relais",
+                 "Comparer les copies après interruption, sans reprendre les transferts, effacer le verrou ou démarrer un service.",
+                 lambda: self.operation("relay-status"))
+        self.row(relays, "Installer la bascule des relais (expérimental)",
+                 "Utilise la préparation vérifiée et conserve ses sauvegardes. Remplace les fichiers de démarrage, sans reboot ici.",
+                 lambda: self.operation("relay-handoff"))
+        self.row(relays, "Contrôler la bascule des relais",
+                 "Lire le nouveau journal et les empreintes, même après interruption. Ne répare rien et ne redémarre pas.",
+                 lambda: self.operation("relay-handoff-status"))
+        self.row(relays, "Redémarrer pour les relais indépendants",
+                 "Étape distincte sur place : un reboot Linux uniquement si la bascule est complète. Les charges peuvent changer d’état.",
+                 lambda: self.operation("relay-handoff-reboot"))
         self.row(recovery, "Inspecter un journal privé", "Vérifier les sauvegardes et afficher la phase sans relancer l’opération.", self.inspect_journal)
         self.row(recovery, "Guide et limites de récupération", "Si un intent reste ambigu, ne pas supprimer le verrou ni rejouer une installation.", lambda: self.guide("21-assistant-ordinateur.md"))
 
@@ -135,7 +160,7 @@ class Assistant:
             return
         self.language.code = code
         self.language.refresh()
-        self.root.title(self.language.text("Assistant TPP06 · Installation et maintenance"))
+        self.root.title(self.language.text("Assistant TPP06 · Installation et maintenance") + " — " + VERSION)
         for shell, title in self.tab_titles:
             self.tabs.tab(shell, text=self.language.text(title))
         self.status.set(self.language.text("Prêt — aucune connexion automatique"))
@@ -431,6 +456,10 @@ class Assistant:
                 return
             if mutating and not messagebox.askyesno("Confirmer cette opération uniquement", title + "\n\n" + warning, parent=window):
                 return
+            if action in ("relay-handoff", "relay-handoff-reboot"):
+                # Fresh consent for THIS operation only; never remembered for
+                # the next form or inferred from a selected journal.
+                data["confirmed_on_site"] = confirmation.get() is True
             if "parent" in data:
                 try:
                     Path(data["parent"]).expanduser().mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -473,6 +502,41 @@ class Assistant:
                         "Nouveau panneau sous Tuya uniquement. Sauvegarde du lanceur et du Wi-Fi, puis remplacement du démarrage. "
                         "Aucun retour automatique Tuya, aucun reboot ici. Ne pas couper l’alimentation pendant la préparation. "
                         "Conserver la clé API propre à ce programme pour l’étape Vérifier."),
+            "relay-tools": ("Préparer les outils de contrôle des relais", [workspace, artifacts],
+                            "Installe une copie privée de BusyBox pour stat et SHA-256, sans remplacer les outils système. "
+                            "Relecture complète vérifiée avant exécution. Aucun service relais lancé ni reboot. "
+                            "Une destination existante est refusée ; ne pas rejouer après interruption."),
+            "relay-stage": ("Préparer les relais indépendants (expérimental)",
+                            [workspace, ("firmware", "Programme ESPHome candidat ARMv5", "file"),
+                             ("service", "Service relais candidat ARMv5", "file"),
+                             ("personal_yaml", "YAML personnel à conserver sur le PC", "file")],
+                            "Sauvegarde du programme, du lanceur, des politiques et des préférences. "
+                            "Les candidats sont déposés séparément, sans exécution ni activation. "
+                            "Le YAML reste sur le PC ; sauvegarder séparément secrets.yaml et ses fichiers inclus. "
+                            "Aucun reboot ni arrêt des boutons. Le backend client et la migration complète restent à valider. "
+                            "Ne lancer ni OTA ni changement de réglage pendant la copie."),
+            "relay-status": ("Contrôler la préparation des relais", [journal],
+                             "Lecture des empreintes et de l’identité du panneau uniquement. "
+                             "Aucune installation reprise, aucun verrou supprimé, aucun service lancé. "
+                             "Ce contrôle n’autorise pas de bascule ni de reboot ; chaque étape demande sa propre confirmation."),
+            "relay-handoff": ("Installer la bascule des relais (expérimental)",
+                              [workspace, ("journal", "Journal de préparation des relais", "file")],
+                              "Migration expérimentale, pas une OTA. Exige une préparation complète de ce panneau, sans reboot depuis. "
+                              "Remplace les fichiers actifs et de démarrage ; conserve les sauvegardes et 8 Mio de réserve. "
+                              "Ne lance aucun service ni reboot ici. Une interruption peut laisser le prochain démarrage en maintenance. "
+                              "Conserver le NOUVEAU journal de bascule. Ne lancer aucune OTA, relance ESPHome ou autre opération. "
+                              "Récupération UART sur place indispensable ; ne pas recommencer après une erreur."),
+            "relay-handoff-status": ("Contrôler la bascule des relais",
+                                     [("journal", "Journal de bascule des relais", "file")],
+                                     "Lecture seule du nouveau journal, des fichiers et de l’identité. "
+                                     "Aucune écriture rejouée, aucun verrou supprimé, aucun reboot. "
+                                     "Des empreintes conformes ne prouvent pas les appuis ni le fonctionnement hors HA ou Wi-Fi."),
+            "relay-handoff-reboot": ("Redémarrer pour les relais indépendants",
+                                     [("journal", "Journal de bascule des relais", "file")],
+                                     "Demande un reboot Linux après contrôle complet de la bascule. "
+                                     "Le réseau sera interrompu et les charges peuvent changer d’état. "
+                                     "Une intention déjà enregistrée interdit de répéter la demande, même si la réponse a été perdue. "
+                                     "Aucun retour automatique Tuya. Après le démarrage, contrôler le journal et tester physiquement les trois boutons."),
             "logo": ("Remplacer uniquement le logo NAND", [workspace, artifacts, ("image", "Logo Home Assistant fourni / autre image compatible", "file")],
                      "Écriture NAND distincte de l’OTA : double lecture de l’original et sauvegarde PC, puis relecture après écriture. "
                      "Une coupure électrique reste dangereuse. Une seule tentative de restauration de l’original est prévue en cas d’échec. Aucun reboot."),
@@ -488,8 +552,12 @@ class Assistant:
                             "Lecture du résultat et comparaison des octets. Ne renvoie ni effacement, ni écriture NAND, ni reboot."),
         }
         title, fields, warning = forms[action]
-        data = self.operation_form(title, fields, warning, mutating=action not in ("verify", "logo-status"), action=action)
+        data = self.operation_form(title, fields, warning,
+                                   mutating=action not in ("verify", "logo-status", "relay-status", "relay-handoff-status"), action=action)
         if data is None:
+            return
+        if action in ("relay-handoff", "relay-handoff-reboot") and data.get("confirmed_on_site") is not True:
+            self.append("Confirmation sur place manquante. Aucune connexion ni opération lancée.")
             return
         if action == "restore":
             try:
@@ -524,6 +592,21 @@ class Assistant:
                 return jobs.install_ssh(session, data["parent"], data["artifacts"])
             if action == "esphome":
                 return jobs.prepare_esphome(session, data["parent"], data["firmware"])
+            if action == "relay-tools":
+                from tpp06_relay_tools import prepare
+                return prepare(session, data["parent"], data["artifacts"])
+            if action in ("relay-stage", "relay-status"):
+                import tpp06_assistant_relays as relays
+                if action == "relay-status":
+                    return relays.reconcile(session, data["journal"])
+                return relays.prepare(session, data["parent"], data["firmware"], data["service"], data["personal_yaml"])
+            if action in ("relay-handoff", "relay-handoff-status", "relay-handoff-reboot"):
+                import tpp06_relay_handoff as handoff
+                if action == "relay-handoff-status":
+                    return handoff.inspect(session, data["journal"])
+                if action == "relay-handoff-reboot":
+                    return handoff.reboot(session, data["journal"], confirmed_on_site=data["confirmed_on_site"])
+                return handoff.install(session, data["parent"], data["journal"], confirmed_on_site=data["confirmed_on_site"])
             if action == "reboot":
                 return jobs.reboot_prepared(session, data["journal"])
             if action == "logo":

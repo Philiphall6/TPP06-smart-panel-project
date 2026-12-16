@@ -26,6 +26,50 @@ LOG_DIR=$BASE/diagnostics
 LOG_FILE=$LOG_DIR/multiboot.log
 HEARTBEAT_FILE=${TPP06_HEARTBEAT_FILE:-/tmp/tpp06-health/heartbeat}
 
+# BEGIN TPP06_RELAY_FILE_CHECKS_V1
+# Read-only compatibility layer. Keep the embedded copies in both boot scripts
+# identical (tested). Never replace /bin/busybox or create system applet links.
+relay_file_checks_init() {
+    relay_file_tool=
+    if command -v stat >/dev/null 2>&1 && command -v sha256sum >/dev/null 2>&1; then
+        relay_file_probe=$(printf abc | command sha256sum) || return 1
+        [ "${relay_file_probe%% *}" = ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad ] || return 1
+        command stat -c '%u:%a:%h:%s' / >/dev/null 2>&1 || return 1
+        return 0
+    fi
+    relay_file_dir=${TPP06_RELAY_TOOLS_DIR:-/data/tpp06-relay-tools}
+    relay_file_tool=$relay_file_dir/busybox
+    [ -d "$relay_file_dir" ] && [ ! -L "$relay_file_dir" ] &&
+        [ -f "$relay_file_tool" ] && [ ! -L "$relay_file_tool" ] &&
+        [ -x "$relay_file_tool" ] || return 1
+    # Bootstrap corruption check using the stock applet; NOT authentication.
+    # The installer must first compare a complete read-back with the PC's
+    # pinned SHA-256, before ever executing this tool. Root remains trusted.
+    relay_file_probe=$(command md5sum "$relay_file_tool") || return 1
+    [ "${relay_file_probe%% *}" = a64974c6ab29d50735cf9d027358ae3a ] || return 1
+    [ "$("$relay_file_tool" stat -c '%u:%a' "$relay_file_dir")" = 0:700 ] || return 1
+    [ "$("$relay_file_tool" stat -c '%u:%a:%h:%s' "$relay_file_tool")" = 0:700:1:1109128 ] || return 1
+    relay_file_probe=$("$relay_file_tool" sha256sum "$relay_file_tool") || return 1
+    [ "${relay_file_probe%% *}" = 514d3d76e49b9e1ef65fb1a3b3ab838925f026632329a057e2e369a99ca67c78 ]
+}
+
+relay_stat() {
+    if [ -n "$relay_file_tool" ]; then
+        "$relay_file_tool" stat "$@"
+    else
+        command stat "$@"
+    fi
+}
+
+relay_sha256sum() {
+    if [ -n "$relay_file_tool" ]; then
+        "$relay_file_tool" sha256sum "$@"
+    else
+        command sha256sum "$@"
+    fi
+}
+# END TPP06_RELAY_FILE_CHECKS_V1
+
 # Optional Wi-Fi editor: firmware OTA alone cannot change the boot/network policy.
 wifi_edit_in_progress() { return 1; }
 wifi_edit_recover() { return 0; }
@@ -103,7 +147,47 @@ maintain_runtime_logs() {
 stock_fallback_disabled() {
     # Marker presence is intentional; an empty/malformed marker must not
     # silently re-enable cloud software. Removal is a manual policy change.
-    [ -e "$BASE/no_stock_fallback" ] || [ -L "$BASE/no_stock_fallback" ]
+    [ -e "$BASE/no_stock_fallback" ] || [ -L "$BASE/no_stock_fallback" ] ||
+        relay_service_selected || relay_migration_selected
+}
+
+relay_migration_selected() {
+    # Presence, including malformed content, is a fail-closed boot interlock.
+    [ -e "$BASE/relay-migration" ] || [ -L "$BASE/relay-migration" ]
+}
+
+relay_migration_committed() {
+    relay_migration_selected || return 0 # Legacy path, no migration requested.
+    relay_file_checks_init || return 1
+    migration_dir=$BASE/relay-migration
+    migration_commit=$migration_dir/commit
+    [ -d "$migration_dir" ] && [ ! -L "$migration_dir" ] &&
+        [ "$(relay_stat -c '%u:%a' "$migration_dir" 2>/dev/null)" = 0:700 ] || return 1
+    [ -f "$migration_commit" ] && [ ! -L "$migration_commit" ] &&
+        [ "$(relay_stat -c '%u:%a:%h:%s' "$migration_commit" 2>/dev/null)" = 0:600:1:60 ] || return 1
+    [ "$(sed -n '1p' "$migration_commit")" = TPP06_RELAY_MIGRATION_V1 ] &&
+        [ "$(sed -n '3p' "$migration_commit")" = COMMITTED ] || return 1
+    migration_job=$(sed -n '2p' "$migration_commit")
+    [ "${#migration_job}" = 24 ] || return 1
+    case "$migration_job" in *[!0-9a-f]*) return 1 ;; esac
+    relay_service_selected # No committed client-only boot without a service.
+}
+
+relay_service_selected() {
+    # A corrupt commissioning record must not silently re-enable Tuya.
+    [ -e "$BASE/relay-service/commissioned" ] || [ -L "$BASE/relay-service/commissioned" ]
+}
+
+start_independent_relays() {
+    relay_service_selected || return 0 # Existing installations remain unchanged.
+    relay_file_checks_init || return 1
+    relay_start=$BASE/tpp06-relay-start.sh
+    if [ ! -f "$relay_start" ] || [ -L "$relay_start" ] || [ ! -x "$relay_start" ] ||
+       [ "$(relay_stat -c '%u:%a:%h' "$relay_start" 2>/dev/null)" != 0:700:1 ]; then
+        log "ERROR commissioned relay helper missing or unsafe; UI launch refused"
+        return 1
+    fi
+    "$relay_start" start-commissioned >>"$LOG_FILE" 2>&1
 }
 
 start_management_ssh() {
@@ -358,6 +442,11 @@ engine_command() {
         esphome)
             ENGINE_BIN=$BASE/esphome/esphome
             ENGINE_ARGS=
+            # A split-mode OTA must remain a client, not silently restore a
+            # direct GPIO owner. This is an ABI/backend check, not a version pin.
+            if relay_service_selected; then
+                "$BASE/tpp06-relay-start.sh" check-client >/dev/null 2>&1 || return 1
+            fi
             ;;
         *) return 1 ;;
     esac
@@ -487,6 +576,18 @@ monitor_persistent() {
 }
 
 supervise() {
+    # Installed BEFORE any active payload is replaced. A power loss during the
+    # handoff must never boot a half-old/half-new combination or fall back to Tuya.
+    if ! relay_migration_committed; then
+        fallback_stock relay-migration-incomplete
+        return 1
+    fi
+    # Before SSH, Wi-Fi recovery, UI lookup or any health/network gate. This
+    # process is independent of engine_pid and survives UI stops/restarts.
+    if ! start_independent_relays; then
+        fallback_stock independent-relays-not-ready
+        return 1
+    fi
     stock_fallback_disabled && start_management_ssh
     if [ -f "$BASE/tpp06-wifi-edit.sh" ]; then
         . "$BASE/tpp06-wifi-edit.sh"
@@ -696,9 +797,28 @@ stop_supervisor() {
     write_state mode tuya
     supervisor_pid=$(read_value "$BASE/supervisor.pid" '')
     engine_pid=$(read_value "$BASE/engine.pid" '')
-    [ -n "$engine_pid" ] && kill "$engine_pid" 2>/dev/null
-    [ -n "$supervisor_pid" ] && [ "$supervisor_pid" != "$$" ] && \
-        kill "$supervisor_pid" 2>/dev/null
+    if relay_service_selected; then
+        # Under the new split policy, an old engine PID could now belong to a
+        # restarted relay worker. Verify this boot and exact command before any
+        # stop. Never touch the relay supervisor or its worker PID.
+        if supervisor_is_running; then
+            case "$engine_pid" in
+                ''|*[!0-9]*|0) ;;
+                *)
+                    if [ -r "$PROC_ROOT/$engine_pid/cmdline" ] &&
+                       tr '\000' '\n' < "$PROC_ROOT/$engine_pid/cmdline" | sed -n '1p' |
+                           grep -Fxq "$BASE/esphome/esphome"; then
+                        kill "$engine_pid" 2>/dev/null
+                    fi
+                    ;;
+            esac
+            [ "$supervisor_pid" != "$$" ] && kill "$supervisor_pid" 2>/dev/null
+        fi
+    else
+        [ -n "$engine_pid" ] && kill "$engine_pid" 2>/dev/null
+        [ -n "$supervisor_pid" ] && [ "$supervisor_pid" != "$$" ] && \
+            kill "$supervisor_pid" 2>/dev/null
+    fi
     cleanup_independent_services
     rm -f "$BASE/supervisor.pid" "$BASE/engine.pid" "$BASE/boot_pending"
     write_state active_mode stopped
@@ -720,7 +840,11 @@ supervisor_is_running() {
 
 case "$1" in
     start)
-        stock_fallback_disabled && start_management_ssh
+        # In split mode, even the optional SSH startup runs after the relay
+        # handoff inside supervise(). Legacy ordering remains unchanged.
+        if ! relay_service_selected && ! relay_migration_selected; then
+            stock_fallback_disabled && start_management_ssh
+        fi
         if supervisor_is_running; then
             log "supervisor already running pid=$old_pid"
             exit 0

@@ -1,0 +1,33 @@
+# Profil expérimental : interface ESPHome locale + tableau de bord HA en VNC.
+# Ce fichier ne remplace pas tpp06-lvgl-modern.yaml et ne déclenche aucune OTA.
+# Renseigner le serveur VNC et le secret local avant compilation.
+
+substitutions:
+  tpp06_vnc_host: "homeassistant.local"
+  tpp06_vnc_port: "5901"
+
+packages:
+  release:
+    url: https://github.com/Philiphall6/TPP06-smart-panel-project
+    ref: prepare-v0.2-esphome-2026.12
+    files:
+      - esphome/tpp06-lvgl-complete.yaml
+      - esphome/packages/web-browser.yaml
+    refresh: never
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/Philiphall6/TPP06-smart-panel-project
+      ref: prepare-v0.2-esphome-2026.12
+      path: esphome-components
+    refresh: never
+    components:
+      - tpp06_vnc_view
+
+# Le mot de passe VNC reste dans le secrets.yaml local :
+# tpp06_vnc_password: "..."
+
+dashboard_import:
+  package_import_url: github://Philiphall6/TPP06-smart-panel-project/esphome/tpp06-lvgl-vnc.yaml@prepare-v0.2-esphome-2026.12
+  import_full_config: true

@@ -13,8 +13,16 @@ PRESENCE = {
     "LED_1", "LED_2", "LED_3", "MUTE_DESCRIPTION", "PWM", "RTC_NODE", "RTC_MODULE",
     "IR_NODE", "IR_TX_DRIVER", "BLUETOOTH", "AUDIO_NODE", "AUDIO_MODULE", "CONSOLE_UART",
     "BLUETOOTH_UART", "WATCHDOG_NODE", "WIFI_HELPER", "STOCK_LAUNCHER", "IIO_DEVICE", "THERMAL_ZONE",
+    "IR_TX_DESCRIPTION", "USB_UDC", "USB_GADGET_CONFIGFS", "USB_SERIAL_NODE",
+    "USB_ACM_FUNCTION_MODULE", "USB_SERIAL_GADGET_MODULE", "USB_SERIAL_CORE_MODULE",
+    "USB_FFS_MODULE", "USB_ADB_ENDPOINT", "KERNEL_CONFIG",
 }
 POLICIES = {"PERSISTENT", "OFFLINE", "WIFI_EDITOR", "HEARTBEAT_REQUIRED"}
+ADDED_V2 = {
+    "IR_TX_DESCRIPTION", "USB_UDC", "USB_GADGET_CONFIGFS", "USB_SERIAL_NODE",
+    "USB_ACM_FUNCTION_MODULE", "USB_SERIAL_GADGET_MODULE", "USB_SERIAL_CORE_MODULE",
+    "USB_FFS_MODULE", "USB_ADB_ENDPOINT", "KERNEL_CONFIG",
+}
 
 
 def parse_inventory(output):
@@ -23,21 +31,26 @@ def parse_inventory(output):
     records = {}
     for key, value in re.findall(r"^CAP_([A-Z_0-9]+)=([^\r\n]*)\r?$", output, re.M):
         allowed = {"present", "absent"} if key in PRESENCE else (
-            {"confirmed", "not_confirmed"} if key in POLICIES else {"1"} if key == "FORMAT" else set())
+            {"confirmed", "not_confirmed"} if key in POLICIES else {"1", "2"} if key == "FORMAT" else set())
         if key in records or value not in allowed:
             raise ValueError("Unknown, duplicate or invalid inventory field")
         records[key] = value
-    if set(records) != PRESENCE | POLICIES | {"FORMAT"}:
+    version = records.get("FORMAT")
+    expected = (PRESENCE - ADDED_V2 if version == "1" else PRESENCE) | POLICIES | {"FORMAT"}
+    if version not in ("1", "2") or set(records) != expected:
         raise ValueError("Incomplete inventory")
     return {
-        "format": 1,
+        "format": int(version),
         "scope": "metadata_only",
         "hardware_validation": "not_performed",
-        "inventory": {key.lower(): records[key] for key in sorted(PRESENCE | POLICIES)},
+        "inventory": {key.lower(): records.get(key, "not_observed") for key in sorted(PRESENCE | POLICIES)},
         "limitations": [
             "Presence does not establish hardware function, ownership or board compatibility.",
             "Policy flags do not prove offline cold boot, relay continuity or Wi-Fi rollback.",
             "No audio/IR/Bluetooth/proximity function was activated or tested.",
+            "USB module absence does not rule out built-in support; UDC presence does not prove connector wiring.",
+            "USB serial requires a working kernel and is not a replacement for bootloader UART recovery.",
+            "IR node/driver presence does not establish optical transmission or a receiver.",
         ],
     }
 

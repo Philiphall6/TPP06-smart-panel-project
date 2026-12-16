@@ -90,5 +90,72 @@ minutes. This does not validate touch, relays, sound, offline use or a power cyc
 Each device-changing action requires its own explicit confirmation; do not run OTA
 or other maintenance concurrently. No destructive Tuya cleanup is performed.
 
+## Experimental independent-relay workflow
+
+**Hardware blocker observed on 25 November 2026:** the candidates built with the
+uClibc toolchain used for the first trial return `ENOSYS` for file metadata checks
+on the real kernel. The previous direct ESPHome program has been restored. Do not
+reuse those candidates for handover or OTA; an on-device, no-GPIO execution check
+is needed before another trial. Development sources now require this check for
+both candidates and default to musl builds. Both diagnostics passed on the panel.
+Following fresh on-site confirmation, a new transaction using the private SSH
+maintenance transport and one reboot started the independent service: `Ready`,
+with the client and API verified. Physical-button and offline/UI-stop tests remain;
+this does not qualify the public assistant's ADB workflow. See the
+[trial report](../fr/25-migration-relais-linux.md).
+
+Development sources include **5. Local relays**, with **Prepare independent
+relays**, separate from first installation and only for a panel already running
+ESPHome alone. It backs up the
+current program, launcher, policies and preferences, then stages candidates as
+non-executable files in a separate operation directory. ARMv5 ELF and copy hashes
+are checked. No driver is replaced, service started, relay operated or reboot sent.
+
+On minimal Linux without `stat`/`sha256sum`, the separate **Prepare relay file-check
+tools** action first prepares a private copy of the pinned BusyBox (`nandtool`
+in the tools folder, installed with the required basename `busybox`). A full
+read-back must match the pinned SHA-256 on the PC before execution. System tools
+are not replaced; only read-only applets are called. This prerequisite does not
+activate independent relays. It has been verified on the panel using the private
+SSH maintenance transport; this does not qualify the public assistant's ADB
+transfer. Do not replay it after an interruption.
+
+The selected personal YAML stays in the private PC folder. Separately back up
+`secrets.yaml` and included files. Do not run OTA or change settings during this
+live copy; matching hashes do not certify a coherent snapshot. **Check relay
+preparation** is read-only, including after interruption: it never repeats a
+transfer, removes the maintenance lock or changes the journal.
+
+The following separate actions are now connected to the desktop interface,
+**experimental and not yet validated on the panel**:
+
+1. **Install relay handover** takes the preparation's `operation.json` and a fresh
+   on-site/UART confirmation. It rechecks the same boot, client/service contracts,
+   backups and 8 MiB reserve. Before replacing any active file, it checks the
+   diagnostic ELF capability and runs both trusted candidates in **no-GPIO
+   preflight mode**, before ESPHome initialization. Any failure stops the handover;
+   older candidates without this mode must be rebuilt. It reuses staged files, retains backups and replaces
+   active/startup files without starting the service or rebooting here. Keep the
+   **new handover record**.
+2. **Check relay handover** reads that new record, file hashes, markers and identity,
+   including after interruption. It does not resume transfers, remove locks or
+   reboot. It distinguishes incomplete files, a separate reboot still needed,
+   an uncertain reboot request and a changed Linux boot.
+3. **Reboot for independent relays** requires a new explicit confirmation. Incomplete
+   files, an outstanding maintenance lock or a previously recorded request block
+   reboot. The intent is recorded on the PC and then claimed exclusively on the
+   panel, so another assistant with an old record cannot repeat it. Lost replies
+   are never automatically replayed.
+
+Do not run OTA or an ESPHome soft reboot between these steps. An interruption may
+leave the next boot in maintenance mode: do not remove markers or repeat the
+installation. A Linux reboot interrupts networking and may change load states.
+After boot, matching file hashes do not qualify the physical system: check the
+service, UI, all three buttons and HA entities on site, then arrange offline/UI-down
+tests explicitly. A compiled backend contract does not validate entity IDs or
+hardware behaviour. No new workflow action has been run on the panel during
+development. Private candidate binaries and personal YAML are not in public packages.
+See the [migration preparation notes](../fr/25-migration-relais-linux.md) (French).
+
 See the [detailed French guide](../fr/21-assistant-ordinateur.md) for pinned tool
 hashes, acquisition limitations and operation-specific recovery details.

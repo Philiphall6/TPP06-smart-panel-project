@@ -1,0 +1,39 @@
+name: ESPHome compatibility
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        esphome: ['2026.11.2', '2026.12.0']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install "esphome==${{ matrix.esphome }}" pyelftools paramiko
+      # GUI/remote-import tests are opt-in. No devices, SSH or credentials here.
+      - run: python -m unittest discover -s tests -v
+  armv5-build:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [direct, linux_service]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install esphome==2026.12.0 pyelftools
+      - run: python tools/check_esphome_build.py --backend '${{ matrix.backend }}'
+      # No artifact upload: deterministic test credentials must never become
+      # a release firmware. The real user always compiles with their secrets.

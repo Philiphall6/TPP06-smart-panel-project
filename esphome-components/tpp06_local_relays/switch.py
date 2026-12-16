@@ -27,6 +27,9 @@ CONFIG_SCHEMA = switch.switch_schema(
 
 
 def validate_channels(config):
+    parent = fv.full_config.get()["tpp06_local_relays"]
+    if parent.get("backend") == "linux_service" and config["pulse_duration"].total_milliseconds != 0:
+        raise cv.Invalid("Linux relay service candidate supports switch mode only (pulse_duration: 0s)")
     peers = [item for item in fv.full_config.get().get("switch", [])
              if item.get("platform") == "tpp06_local_relays"
              and str(item["relays_id"]) == str(config["relays_id"])]

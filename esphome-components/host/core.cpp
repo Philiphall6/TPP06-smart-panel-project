@@ -4,6 +4,7 @@
 
 #include "esphome/core/application.h"
 #include "preferences.h"
+#include "runtime_preflight.h"
 
 #include <climits>
 #include <csignal>
@@ -81,6 +82,11 @@ const char *get_reexec_path() {
 void setup();
 void loop();
 int main(int argc, char **argv) {
+#ifdef __linux__
+  // Must precede preferences, setup and every hardware/network initialization.
+  if (argc > 1 && std::strcmp(argv[1], "--tpp06-runtime-preflight") == 0)
+    return argc == 4 ? tpp06_runtime::preflight(argv[2], argv[3]) : 2;
+#endif
   s_argv = argv;
   static std::string exe_path = resolve_exe_path(argc > 0 ? argv[0] : nullptr);
   s_exe_path = &exe_path;

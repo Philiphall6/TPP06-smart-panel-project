@@ -73,7 +73,10 @@ def validate_host(value: str) -> str:
 
 
 def check_pc(adb: str = "adb") -> dict:
+    from tpp06_release import VERSION, ESPHOME_VALIDATED
     return {
+        "assistant": VERSION,
+        "esphome_compilation_verifiee": ESPHOME_VALIDATED,
         "python": sys.version.split()[0],
         "system": sys.platform,
         "adb": "présent" if shutil.which(adb) else "absent",
@@ -178,8 +181,38 @@ def inspect_firmware(path: str) -> dict:
         raise AssistantError("Choisir un fichier programme normal, pas un périphérique ou un dossier.")
     from tpp06_assistant_elf import inspect
     report = inspect(path)
+    from elftools.elf.elffile import ELFFile
+    from tpp06_relay_contract import check, check_preflight
+    from tpp06_release import VERSION
+    backend, control, preflight = "ancien ou sans contrat", None, False
+    with Path(path).open("rb") as stream:
+        elf = ELFFile(stream)
+        if elf.get_section_by_name(".tpp06.service") is not None:
+            raise AssistantError("Ce fichier est le service relais Linux, pas le programme ESPHome de l’écran.")
+        relay_sections = [s for s in elf.iter_sections() if s.name == ".tpp06.relay"]
+        preflight_sections = [s for s in elf.iter_sections() if s.name == ".tpp06.preflight"]
+        if relay_sections:
+            section = relay_sections[0]
+            if (len(relay_sections) != 1 or section.header.sh_type != "SHT_PROGBITS" or
+                    section.header.sh_flags != 2 or section.header.sh_size > 128 or
+                    section.header.sh_offset + section.header.sh_size > report["bytes"]):
+                raise AssistantError("Section du contrat relais invalide.")
+            value = section.data()
+            if value in (b"TPP06_RELAY_CLIENT_V2:direct:switch3:0\0", b"TPP06_RELAY_CLIENT_V2:direct:switch3:1\0"):
+                backend, control = "direct", value.endswith(b":1\0")
+            else:
+                relay = check(path, require_control=False)
+                backend, control = relay["relais_backend"], relay["relais_commande"]
+        if preflight_sections:
+            check_preflight(path)
+            preflight = True
     return dict(report, architecture="ARMv5TE statique, soft-float",
-                limite="Format ELF seulement ; pilotes, noyau, API et démarrage restent à valider. Aucune installation.")
+                assistant=VERSION, relais_backend=backend, relais_commande=control,
+                diagnostic_linux_sans_gpio=preflight,
+                installation_service_linux_requise=backend == "linux_service",
+                limite="Contrôle local du format et des déclarations ELF, pas une signature ni un essai matériel. "
+                       "Aucun blocage sur le numéro ESPHome. Un client linux_service exige un service Linux compatible "
+                       "déjà installé : une OTA seule ne réalise pas cette migration. Aucune installation.")
 
 
 def inspect_backup(path: str | Path) -> dict:

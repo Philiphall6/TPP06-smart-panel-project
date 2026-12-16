@@ -20,7 +20,7 @@ DOWNLOADS = {
     "adb-rollback.tar.gz": "https://github.com/Philiphall6/TPP06-smart-panel-project/releases/download/v0.1.0/tpp06-adb-rollback.tar.gz",
 }
 REQUIRED = {"adb": ("adb-overlay.tar.gz", "adb-rollback.tar.gz"), "nand": ("nandtool",),
-            "logo": ("nandtool",), "ssh": ("dropbearmulti",)}
+            "logo": ("nandtool",), "ssh": ("dropbearmulti",), "relay-tools": ("nandtool",)}
 LOGO_NAME = "home-assistant-320x480-rgb565.bin"
 
 

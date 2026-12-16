@@ -1,0 +1,26 @@
+--- a/quickjs.c
++++ b/quickjs.c
+@@ -30,7 +30,6 @@
+ #include <assert.h>
+ #include <sys/time.h>
+ #include <time.h>
+-#include <fenv.h>
+ #include <math.h>
+ #if defined(__APPLE__)
+ #include <malloc/malloc.h>
+@@ -2133,6 +2132,7 @@
+ }
+ 
+ /* default memory allocation functions with memory limitation */
++#ifndef TPP06_CUSTOM_ALLOCATOR_ONLY
+ static size_t js_def_malloc_usable_size(const void *ptr)
+ {
+ #if defined(__APPLE__)
+@@ -2217,6 +2217,7 @@
+ {
+     return JS_NewRuntime2(&def_malloc_funcs, NULL);
+ }
++#endif
+ 
+ void JS_SetMemoryLimit(JSRuntime *rt, size_t limit)
+ {

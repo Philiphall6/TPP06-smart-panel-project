@@ -1,0 +1,46 @@
+# EXPÉRIMENTAL — ajouter à l'interface modern, ne pas installer seul.
+# Ajouter tpp06_vnc_view à la liste external_components de votre configuration.
+# Le serveur VNC doit rendre 320x424 ; une ligne locale de 32 pixels en bas
+# permet de revenir à ESPHome sans couvrir la vue Home Assistant.
+# Ne pas activer le renvoi direct du touchscreen dans vnc.
+substitutions:
+  tpp06_vnc_host: "192.0.2.1"  # À remplacer par l'hôte de VNC Web Browser.
+  tpp06_vnc_port: "5901"
+  tpp06_vnc_return_bar_height: "32"  # 56 pour conserver la barre historique.
+
+display:
+  - platform: tpp06_vnc_view
+    id: tpp06_web_view
+    lvgl_id: mobile_ui
+    vnc_id: tpp06_web_client
+    return_bar_height: ${tpp06_vnc_return_bar_height}
+
+vnc:
+  id: tpp06_web_client
+  display_id: tpp06_web_view  # Mémoire, PAS le framebuffer tpp06_display.
+  host: ${tpp06_vnc_host}
+  port: ${tpp06_vnc_port}
+  password: !secret tpp06_vnc_password
+  pixel_format: rgb565
+  # L'écran LCD affiche les images reçues sans attendre la fin des animations.
+  # Le débit reste limité par le client VNC, le serveur et le réseau.
+  update_delay: 0ms
+  max_update_delay: 50ms
+
+# Commande distante Home Assistant. Elle ouvre la même vue VNC que le logo
+# tactile, sans remplacer ni désactiver le bouton « Retour ESPHome » local.
+# La commande ne lance rien au démarrage : elle est déclenchée depuis HA.
+button:
+  - platform: template
+    id: tpp06_open_home_assistant
+    name: "Ouvrir Home Assistant"
+    icon: mdi:home-assistant
+    entity_category: config
+    on_press:
+      - lambda: id(tpp06_web_view).open();
+
+esphome:
+  on_boot:
+    - priority: -110
+      then:
+        - lambda: id(tpp06_web_view).bind_opener(id(mobile_ha_logo));

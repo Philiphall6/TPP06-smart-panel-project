@@ -38,3 +38,9 @@ api-key.txt
 operation.json
 adb-operation.json
 tpp06-operation-*/
+
+# Captures et helpers de l'installation personnelle : jamais dans Git/release.
+/tpp06-*.png
+/tpp06-*.ppm
+/tools/tpp06_capture_vnc.py
+/tools/tpp06_lovelace_deploy.py

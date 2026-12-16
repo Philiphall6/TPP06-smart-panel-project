@@ -112,9 +112,18 @@ int main(int argc,char **argv) {
  value=9;assert(corrupt.save(42,&value,1) && corrupt.sync());
  esphome::host::HostPreferences fresh;
  assert(fresh.load(42,&value,1) && value==9);
+ // Per-preference sync (required by ESPHome 2026.12) must reach the same
+ // atomic store, and propagate write failures instead of reporting success.
+ esphome::host::host_preferences=&fresh;
+ esphome::host::HostPreferenceBackend backend(43);
+ value=10;assert(backend.save(&value,1) && backend.sync());
+ esphome::host::HostPreferences after_backend;
+ value=0;assert(after_backend.load(43,&value,1) && value==10);
  assert(setenv("ESPHOME_PREFDIR",legacy.c_str(),1)==0);
  esphome::host::HostPreferences wrong_directory;
  assert(!wrong_directory.save(42,&value,1) && !wrong_directory.sync());
+ esphome::host::host_preferences=&wrong_directory;
+ assert(!backend.sync());
  assert(setenv("ESPHOME_PREFDIR","",1)==0);
  esphome::host::HostPreferences empty_path;
  assert(!empty_path.save(42,&value,1) && !empty_path.sync());

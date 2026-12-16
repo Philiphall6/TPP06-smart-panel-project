@@ -1,5 +1,8 @@
 # TPP06 — local ESPHome + LVGL
 
+**v0.2 preparation:** [ESPHome 2026.12 compatibility, desktop assistant, VNC and local relays](docs/en/26-esphome-2026-12-compatibility.md).
+This development branch is not a stable release; the listed hardware checks remain required.
+
 [![Total asset downloads across all releases](https://img.shields.io/github/downloads/Philiphall6/TPP06-smart-panel-project/total?label=total%20downloads)](https://github.com/Philiphall6/TPP06-smart-panel-project/releases)
 
 **[Latest release: version, changes and limitations](https://github.com/Philiphall6/TPP06-smart-panel-project/releases/latest)** ·

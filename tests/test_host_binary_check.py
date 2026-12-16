@@ -1,5 +1,6 @@
 """Pure offline image validation; never execute the synthetic image."""
 import importlib.util
+import hashlib
 from pathlib import Path
 import struct
 import tempfile
@@ -33,6 +34,27 @@ class BinaryCheckTests(unittest.TestCase):
     def test_valid_structural_fixture(self):
         self.binary.write_bytes(self.fixture())
         self.assertEqual(self.module.check_panel_binary(self.binary), self.binary)
+
+    def test_exact_image_plan_accounts_for_previous_copy_without_reclaim(self):
+        data = self.fixture()
+        self.binary.write_bytes(data)
+        plan = self.module.plan_panel_ota(self.binary, 800, previous_copy_bytes=512, reserve_bytes=64)
+        self.assertEqual(plan["sha256"], hashlib.sha256(data).hexdigest())
+        self.assertEqual(plan["required_free_bytes"], 832)
+        self.assertFalse(plan["space_sufficient"])
+        self.assertEqual(plan["missing_bytes"], 32)
+        self.assertFalse(plan["rollback_installed"])
+        self.assertTrue(self.module.plan_panel_ota(self.binary, 832, 512, 64)["space_sufficient"])
+        self.assertEqual(self.binary.read_bytes(), data)
+
+    def test_ota_plan_rejects_invalid_counts_and_incompatible_payload(self):
+        self.binary.write_bytes(self.fixture())
+        for value in (-1, True, 1.5, "1024"):
+            with self.assertRaises(EsphomeError):
+                self.module.plan_panel_ota(self.binary, value)
+        self.binary.write_bytes(b"not a firmware")
+        with self.assertRaises(EsphomeError):
+            self.module.plan_panel_ota(self.binary, 10000000)
 
     def test_rejects_incompatible_and_truncated_images(self):
         for offset, fmt, value in ((4, "B", 2), (5, "B", 2), (16, "H", 3),

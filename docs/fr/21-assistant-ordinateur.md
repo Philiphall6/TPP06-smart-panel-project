@@ -246,6 +246,79 @@ L’assistant ne demande pas votre YAML HA : il utilise un programme déjà comp
 Il ne fournit pas un firmware universel contenant une clé API commune.
 L’ajout à HA et les entités de votre installation restent personnels.
 
+### Parcours expérimental des relais indépendants
+
+**Blocage matériel constaté le 25 novembre 2026 :** les candidats compilés avec
+la toolchain uClibc utilisée lors du premier essai renvoient `ENOSYS` pour leurs
+contrôles de fichiers sur le noyau réel. L'ancien ESPHome a été rétabli. Ne pas
+réutiliser ces candidats pour une bascule ou une OTA ; un contrôle d'exécution
+sans GPIO est requis avant le prochain essai. Les sources de développement ont
+depuis ajouté ce contrôle obligatoire des deux candidats et une compilation
+musl. Les diagnostics des deux candidats passent sur le panneau. Après une nouvelle
+confirmation sur place, une transaction fraîche via le transport de maintenance
+SSH et un seul reboot ont démarré le service indépendant : état `Ready`, client
+et API vérifiés. Les essais physiques et hors réseau/interface restent à terminer ;
+cela ne valide pas le parcours ADB de l'assistant public. Voir le
+[compte rendu](25-migration-relais-linux.md).
+
+Dans l'onglet **5. Relais locaux** des sources de développement, **Préparer les
+relais indépendants** est une action distincte, réservée à un panneau déjà sous
+ESPHome seul. Elle sauvegarde
+le programme, le lanceur, les politiques et les préférences, puis dépose les
+candidats dans un dossier séparé non actif. Les ELF ARMv5 et les empreintes des
+copies sont contrôlés. Aucun service n'est démarré, aucun pilote remplacé,
+aucun relais commandé et aucun reboot demandé.
+
+Sur le Linux minimal dépourvu de `stat`/`sha256sum`, le bouton distinct
+**Préparer les outils de contrôle des relais** prépare d'abord une copie privée
+du BusyBox épinglé (`nandtool` dans le dossier des outils, installé sous le nom
+`busybox`). La copie complète est relue et vérifiée en SHA-256 sur PC avant
+exécution. Les outils système ne sont pas remplacés ; seules les applets de
+lecture sont appelées. Ce prérequis n'active pas les relais indépendants. Il a
+été vérifié sur le panneau via le transport de maintenance SSH. Cela ne valide
+pas le transfert ADB de l'assistant public. Ne pas le rejouer après une interruption.
+
+Le YAML sélectionné reste dans le dossier privé du PC ; sauvegarder séparément
+`secrets.yaml` et ses fichiers inclus. Ne pas lancer d'OTA ou modifier les
+réglages pendant cette copie à chaud. **Contrôler la préparation des relais**
+compare le journal et les copies après interruption sans reprendre les transferts
+ni effacer le verrou. Les copies partielles sont conservées pour diagnostic.
+
+Les étapes suivantes sont maintenant raccordées à l'interface, en **mode
+expérimental et non encore validé sur le panneau** :
+
+1. **Installer la bascule des relais** : choisir le journal de préparation
+   `operation.json`, puis confirmer sur place avec récupération UART. L'assistant
+   vérifie de nouveau les copies, les contrats client/service, le même démarrage
+   et la réserve de 8 Mio. Avant tout remplacement actif, il vérifie aussi le
+   contrat ELF de diagnostic et exécute les deux candidats dans leur mode
+   **sans GPIO**, avant l'initialisation ESPHome. Une erreur bloque la bascule ;
+   les anciens candidats sans ce mode doivent être recompilés. Il réutilise les fichiers préparés, conserve leurs
+   sauvegardes et remplace les fichiers actifs/démarrage, sans lancer le service
+   ni redémarrer ici. Conserver le **nouveau journal de bascule**.
+2. **Contrôler la bascule des relais** : choisir ce nouveau journal. Lecture seule
+   des empreintes, marqueurs et identité, y compris après interruption. Aucun
+   transfert repris, verrou effacé ou reboot envoyé. Le rapport distingue un
+   ensemble incomplet, une bascule prête pour un reboot séparé, une demande de
+   reboot incertaine et un démarrage Linux déjà changé.
+3. **Redémarrer pour les relais indépendants** : nouvelle confirmation obligatoire.
+   Une bascule incomplète, un verrou de maintenance encore présent ou une demande
+   de reboot déjà enregistrée empêche le redémarrage. L'intention est enregistrée sur le PC
+   puis revendiquée de manière exclusive sur le panneau, pour bloquer également
+   une seconde copie de l'assistant. Une réponse perdue n'est jamais rejouée.
+
+Pendant cette séquence, ne lancer **ni OTA ni soft reboot ESPHome**. Une interruption
+peut laisser le prochain boot en maintenance : ne pas effacer de marqueur ou
+répéter l'installation. Le reboot Linux interrompt le réseau et peut changer
+l'état des charges. Après le boot, le contrôle des fichiers ne suffit pas :
+vérifier sur place le service, l'interface, les trois appuis et les entités HA,
+puis les essais hors HA/Wi-Fi et interface arrêtée dans un périmètre convenu.
+
+Le backend compilé ne valide pas les identifiants HA ni le fonctionnement matériel.
+Voir la [préparation de migration](25-migration-relais-linux.md). Aucun binaire
+candidat privé ni YAML personnel n'est inclus dans les paquets publics. Ces
+nouveaux boutons n'ont exécuté aucune opération sur le panneau durant leur développement.
+
 ## 5. Fichiers auxiliaires reconnus
 
 Le paquet de sources ne contient aucun binaire personnel, dump ou clé.

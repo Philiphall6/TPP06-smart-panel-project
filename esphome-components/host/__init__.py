@@ -111,6 +111,9 @@ ZIG_AARCH64_URL = (
 )
 ZIG_AARCH64_SHA256 = "a1546d5646eb184437918d6635ca6b762a0e889eac09cef720ee7a1ed3fe7795"
 ZIG_AARCH64_DIRECTORY = f"zig-aarch64-linux-{ZIG_VERSION}"
+ZIG_X86_64_URL = f"https://ziglang.org/download/{ZIG_VERSION}/zig-x86_64-linux-{ZIG_VERSION}.tar.xz"
+ZIG_X86_64_SHA256 = "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a"
+ZIG_X86_64_DIRECTORY = f"zig-x86_64-linux-{ZIG_VERSION}"
 
 CROSS_COMPILE_SCHEMA = cv.Schema(
     {
@@ -243,10 +246,21 @@ def _configure_cross_compiler(config: ConfigType) -> None:
             "TPP06 compilation supports x86-64 and ARM64 hosts"
         )
 
-    _configure_bootlin_cross_compiler(config)
+    # The previous default uClibc uses statx without an ENOSYS fallback;
+    # lstat/fstat therefore fail on the real 4.4 panel. Use the same musl
+    # target as ARM64 Builder, not a different libc depending on the PC CPU.
+    defaults = {CONF_URL: DEFAULT_TOOLCHAIN_URL, CONF_SHA256: DEFAULT_TOOLCHAIN_SHA256,
+                CONF_DIRECTORY: DEFAULT_TOOLCHAIN_DIRECTORY, CONF_PREFIX: DEFAULT_TOOLCHAIN_PREFIX}
+    if all(config.get(key, value) == value for key, value in defaults.items()):
+        _configure_zig_cross_compiler()
+    else:
+        _configure_bootlin_cross_compiler(config)
 
 
 def _configure_bootlin_cross_compiler(config: ConfigType) -> None:
+    if config[CONF_SHA256].lower() == DEFAULT_TOOLCHAIN_SHA256:
+        raise EsphomeError("TPP06: this uClibc archive requires statx unavailable on the panel; "
+                           "use cross_compile: {} for the musl compiler")
     cache = CORE.relative_internal_path("tpp06-armv5-toolchain")
     cache.mkdir(parents=True, exist_ok=True)
     archive_path = cache / "toolchain.tar.xz"
@@ -285,10 +299,17 @@ def _configure_bootlin_cross_compiler(config: ConfigType) -> None:
 
 
 def _configure_zig_cross_compiler() -> None:
+    machine = platform.machine().lower()
+    if machine in ("aarch64", "arm64"):
+        directory, url, checksum = ZIG_AARCH64_DIRECTORY, ZIG_AARCH64_URL, ZIG_AARCH64_SHA256
+    elif machine in ("x86_64", "amd64"):
+        directory, url, checksum = ZIG_X86_64_DIRECTORY, ZIG_X86_64_URL, ZIG_X86_64_SHA256
+    else:
+        raise EsphomeError(f"Unsupported Zig compiler host {machine!r}")
     cache = CORE.relative_internal_path("tpp06-armv5-zig")
     cache.mkdir(parents=True, exist_ok=True)
-    archive_path = cache / f"zig-{ZIG_VERSION}.tar.xz"
-    install_path = cache / ZIG_AARCH64_DIRECTORY
+    archive_path = cache / f"{directory}.tar.xz"
+    install_path = cache / directory
     zig = install_path / "zig"
     lock_path = cache / ".install.lock"
 
@@ -297,13 +318,13 @@ def _configure_zig_cross_compiler() -> None:
         if not zig.is_file():
             if (
                 not archive_path.is_file()
-                or _sha256(archive_path).lower() != ZIG_AARCH64_SHA256
+                or _sha256(archive_path).lower() != checksum
             ):
                 archive_path.unlink(missing_ok=True)
                 _download_toolchain(
-                    ZIG_AARCH64_URL, archive_path, ZIG_AARCH64_SHA256
+                    url, archive_path, checksum
                 )
-            _LOGGER.info("Extracting the ARM64 Zig compiler into the ESPHome cache")
+            _LOGGER.info("Extracting the %s Zig compiler into the ESPHome cache", machine)
             with tarfile.open(archive_path, "r:xz") as archive:
                 archive.extractall(cache, filter="data")
         if not zig.is_file():

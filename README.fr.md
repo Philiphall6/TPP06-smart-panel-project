@@ -1,5 +1,8 @@
 # TPP06 — documentation française
 
+**Préparation v0.2 :** [compatibilité ESPHome 2026.12, assistant, VNC et relais locaux](docs/fr/26-compatibilite-esphome-2026-12.md).
+Cette branche n’est pas une release stable ; les essais matériels indiqués restent nécessaires.
+
 [![Téléchargements cumulés de toutes les releases](https://img.shields.io/github/downloads/Philiphall6/TPP06-smart-panel-project/total?label=t%C3%A9l%C3%A9chargements%20cumul%C3%A9s)](https://github.com/Philiphall6/TPP06-smart-panel-project/releases)
 
 **[Dernière release : version, nouveautés et limites](https://github.com/Philiphall6/TPP06-smart-panel-project/releases/latest)**

@@ -1,0 +1,14 @@
+# Optional addition to an existing tpp06_local_relays configuration.
+# No relay activation, restore, network action or service migration.
+text_sensor:
+  - platform: tpp06_local_relays
+    relays_id: panel_relays
+    id: local_relay_diagnostic
+    name: "Diagnostic pilote relais"
+    type: diagnostic
+
+binary_sensor:
+  - platform: tpp06_local_relays
+    relays_id: panel_relays
+    id: local_relay_control_available
+    name: "Commande relais disponible"

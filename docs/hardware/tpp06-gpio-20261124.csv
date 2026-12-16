@@ -1,0 +1,98 @@
+GPIO Linux,Affectation,Sources DT actives,Proprietaire pinctrl,Groupes DT y compris inactifs
+0,Identifiee par DT et Linux,/soc/mmc2@201B0000:mci2_pins,201b0000.mmc2 (GPIO UNCLAIMED) function func2 group gpio0,ethernet_rmii0_pins; ethernet_rmii0_pins_sleep; mci2_pins; mci2_idle_pins
+1,Identifiee par DT et Linux,/soc/mmc2@201B0000:mci2_pins,201b0000.mmc2 (GPIO UNCLAIMED) function func2 group gpio1,ethernet_rmii0_pins; ethernet_rmii0_pins_sleep; mci2_pins; mci2_idle_pins
+2,Identifiee par DT et Linux,/soc/mmc2@201B0000:mci2_pins,201b0000.mmc2 (GPIO UNCLAIMED) function func2 group gpio2,ethernet_rmii0_pins; ethernet_rmii0_pins_sleep; mci2_pins; mci2_idle_pins
+3,Identifiee par DT et Linux,/soc/mmc2@201B0000:mci2_pins,201b0000.mmc2 (GPIO UNCLAIMED) function func2 group gpio3,ethernet_rmii0_pins; ethernet_rmii0_pins_sleep; mci2_pins; mci2_idle_pins
+4,Identifiee par DT et Linux,/soc/mmc2@201B0000:mci2_pins,201b0000.mmc2 (GPIO UNCLAIMED) function func2 group gpio4,ethernet_rmii0_pins; ethernet_rmii0_pins_sleep; mci2_pins; mci2_idle_pins
+5,Identifiee par DT et Linux,/soc/mmc2@201B0000:mci2_pins,201b0000.mmc2 (GPIO UNCLAIMED) function func2 group gpio5,ethernet_rmii0_pins; ethernet_rmii0_pins_sleep; mci2_pins; mci2_idle_pins
+6,Identifiee par DT et Linux,/leds/button1_led:gpios:flags=0,(MUX UNCLAIMED) ak-pinctrl:6,ethernet_rmii0_pins; ethernet_rmii0_pins_sleep; gpio_ir_tx2_pins
+7,Identifiee par DT et Linux,/pwm1:pwm1_pins,pwm1 (GPIO UNCLAIMED) function func3 group gpio7,ethernet_rmii0_pins; ethernet_rmii0_pins_sleep; pwm1_pins
+8,Identifiee par DT et Linux,/gpio_export/buz_en1:gpios:flags=0,(MUX UNCLAIMED) ak-pinctrl:8,ethernet_rmii0_pins; ethernet_rmii0_pins_sleep
+9,Identifiee par DT et Linux,/gpio_export/wifi_en:gpios:flags=0,(MUX UNCLAIMED) ak-pinctrl:9,ethernet_rmii0_pins; ethernet_rmii0_pins_sleep
+10,Identifiee par DT et Linux,/soc/spi0@20120000:spiflash_pins,20120000.spi0 (GPIO UNCLAIMED) function func1 group gpio10,spiflash_pins; spiflash_pins_sleep
+11,Identifiee par DT et Linux,/soc/spi0@20120000:spiflash_pins,20120000.spi0 (GPIO UNCLAIMED) function func1 group gpio11,spiflash_pins; spiflash_pins_sleep
+12,Identifiee par DT et Linux,/soc/spi0@20120000:spiflash_pins,20120000.spi0 (GPIO UNCLAIMED) function func1 group gpio12,spiflash_pins; spiflash_pins_sleep
+13,Identifiee par DT et Linux,/soc/spi0@20120000:spiflash_pins,20120000.spi0 (GPIO UNCLAIMED) function func1 group gpio13,spiflash_pins; spiflash_pins_sleep
+14,Identifiee par DT et Linux,/soc/spi0@20120000:spiflash_pins,20120000.spi0 (GPIO UNCLAIMED) function func1 group gpio14,spiflash_pins; spiflash_pins_sleep
+15,Identifiee par DT et Linux,/soc/spi0@20120000:spiflash_pins,20120000.spi0 (GPIO UNCLAIMED) function func1 group gpio15,spiflash_pins; spiflash_pins_sleep
+16,Identifiee par DT et Linux,/ir_tx0:send-gpios:flags=0; /ir_tx0:gpio_ir_tx0_pins,ir_tx0 ak-pinctrl:16 function default func group gpio16,mci1_pins; mci1_idle_pins; gpio_ir_tx0_pins
+17,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),spi1_pins; spi1_pins_sleep; mci1_pins; mci1_idle_pins; gpio_ir_tx1_pins
+18,Identifiee par DT et Linux,/gpio_export/buz_en2:gpios:flags=0,(MUX UNCLAIMED) ak-pinctrl:18,spi1_pins; spi1_pins_sleep; mci1_pins; mci1_idle_pins
+19,Identifiee par DT et Linux,/gpiokeys/mic_mute:gpios:flags=1,(MUX UNCLAIMED) ak-pinctrl:19,spi1_pins; spi1_pins_sleep; mci1_pins; mci1_idle_pins; mic_switch
+20,Identifiee par DT et Linux,/soc/lcdc@20010000:backlight-gpio:flags=0; /pwm3:pwm3_pins,pwm3 (GPIO UNCLAIMED) function func4 group gpio20,pwm3_pins; mci1_pins; mci1_idle_pins
+21,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),mci1_pins; mci1_idle_pins
+22,Identifiee par DT et Linux,/soc/uart0@20130000:uart0_pins,20130000.uart0 (GPIO UNCLAIMED) function func1 group gpio22,uart0_pins; uart0_pins_sleep
+23,Identifiee par DT et Linux,/soc/uart0@20130000:uart0_pins,20130000.uart0 (GPIO UNCLAIMED) function func1 group gpio23,uart0_pins; uart0_pins_sleep
+24,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func4 group gpio24,spi2_pins; spi2_pins_sleep; lcd_rgb_pins; lcd_rgb_pins_sleep
+25,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func4 group gpio25,spi2_pins; spi2_pins_sleep; lcd_rgb_pins; lcd_rgb_pins_sleep
+26,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func4 group gpio26,spi2_pins; spi2_pins_sleep; lcd_rgb_pins; lcd_rgb_pins_sleep
+27,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func4 group gpio27,spi2_pins; spi2_pins_sleep; pwm5_pins; pwm5_pins_sleep; pwm5_pins_idle; lcd_rgb_pins; lcd_rgb_pins_sleep
+28,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func4 group gpio28,spi2_pins; spi2_pins_sleep; lcd_rgb_pins; lcd_rgb_pins_sleep
+29,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func4 group gpio29,spi1_pins; spi1_pins_sleep; lcd_rgb_pins; lcd_rgb_pins_sleep
+30,Identifiee par DT et Linux,/soc/i2c0@20150000:i2c0_pins,20150000.i2c0 (GPIO UNCLAIMED) function func1 group gpio30,i2c0_pins; i2c0_sleep_pins
+31,Identifiee par DT et Linux,/soc/i2c0@20150000:i2c0_pins,20150000.i2c0 (GPIO UNCLAIMED) function func1 group gpio31,i2c0_pins; i2c0_sleep_pins; pm_wakeup_pins
+32,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_reset_pins; /soc/lcdc@20010000:reset-pins:flags=1,20010000.lcdc (GPIO UNCLAIMED) function default func group gpio32,lcd_reset_pins; sensor0_reset_pins
+33,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),
+34,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio34,lcd_rgb_pins; lcd_rgb_pins_sleep
+35,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio35,lcd_rgb_pins; lcd_rgb_pins_sleep
+36,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio36,lcd_rgb_pins; lcd_rgb_pins_sleep
+37,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio37,lcd_rgb_pins; lcd_rgb_pins_sleep
+38,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio38,lcd_rgb_pins; lcd_rgb_pins_sleep
+39,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio39,lcd_rgb_pins; lcd_rgb_pins_sleep
+40,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio40,lcd_rgb_pins; lcd_rgb_pins_sleep
+41,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio41,lcd_rgb_pins; lcd_rgb_pins_sleep
+42,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio42,lcd_rgb_pins; lcd_rgb_pins_sleep
+43,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio43,lcd_rgb_pins; lcd_rgb_pins_sleep
+44,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio44,gslX680_pins; lcd_rgb_pins; lcd_rgb_pins_sleep
+45,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio45,gslX680_pins; lcd_rgb_pins; lcd_rgb_pins_sleep
+46,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio46,lcd_rgb_pins; lcd_rgb_pins_sleep
+47,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio47,lcd_rgb_pins; lcd_rgb_pins_sleep
+48,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio48,lcd_rgb_pins; lcd_rgb_pins_sleep
+49,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio49,lcd_rgb_pins; lcd_rgb_pins_sleep
+50,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio50,lcd_rgb_pins; lcd_rgb_pins_sleep
+51,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio51,lcd_rgb_pins; lcd_rgb_pins_sleep
+52,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio52,lcd_rgb_pins; lcd_rgb_pins_sleep
+53,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio53,lcd_rgb_pins; lcd_rgb_pins_sleep
+54,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio54,lcd_rgb_pins; lcd_rgb_pins_sleep
+55,Identifiee par DT et Linux,/soc/lcdc@20010000:lcd_rgb_pins,20010000.lcdc (GPIO UNCLAIMED) function func1 group gpio55,lcd_rgb_pins; lcd_rgb_pins_sleep
+56,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),csi0_sclk_pin
+57,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),csi0_sclk_pin
+58,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),ethernet_rmii1_pins; ethernet_rmii1_pins_sleep; csi0_sclk_pin
+59,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),ethernet_rmii1_pins; ethernet_rmii1_pins_sleep; csi0_sclk_pin
+60,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),ethernet_rmii1_pins; ethernet_rmii1_pins_sleep; dvp0_8bits_pins
+61,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),ethernet_rmii1_pins; ethernet_rmii1_pins_sleep; dvp0_8bits_pins
+62,Identifiee par DT et Linux,/gpiokeys/key_f1:gpios:flags=1,(MUX UNCLAIMED) ak-pinctrl:62,ethernet_rmii1_pins; ethernet_rmii1_pins_sleep; dvp0_8bits_pins
+63,Identifiee par DT et Linux,/gpiokeys/key_f2:gpios:flags=1,(MUX UNCLAIMED) ak-pinctrl:63,ethernet_rmii1_pins; ethernet_rmii1_pins_sleep; dvp0_8bits_pins
+64,Identifiee par DT et Linux,/gpiokeys/key_f3:gpios:flags=1,(MUX UNCLAIMED) ak-pinctrl:64,ethernet_rmii1_pins; ethernet_rmii1_pins_sleep; dvp0_8bits_pins
+65,Identifiee par DT et Linux,/gpio_export/kc_ctl1:gpios:flags=0,(MUX UNCLAIMED) ak-pinctrl:65,ethernet_rmii1_pins; ethernet_rmii1_pins_sleep; dvp0_8bits_pins
+66,Identifiee par DT et Linux,/gpio_export/kc_ctl2:gpios:flags=0,(MUX UNCLAIMED) ak-pinctrl:66,ethernet_rmii1_pins; ethernet_rmii1_pins_sleep; dvp0_8bits_pins
+67,Identifiee par DT et Linux,/gpio_export/kc_ctl3:gpios:flags=0,(MUX UNCLAIMED) ak-pinctrl:67,ethernet_rmii1_pins; ethernet_rmii1_pins_sleep; dvp0_8bits_pins
+68,Identifiee par DT et Linux,"/soc/i2c0@20150000/goodix_ts@14:goodix,reset-gpio:flags=1",(MUX UNCLAIMED) ak-pinctrl:68,icn85xx_pins; goodix_pins
+69,Identifiee par DT et Linux,"/soc/i2c0@20150000/goodix_ts@14:goodix,irq-gpio:flags=1",(MUX UNCLAIMED) ak-pinctrl:69,icn85xx_pins; goodix_pins
+70,Identifiee par DT et Linux,/soc/uart1@20138000:uart1_pins,20138000.uart1 (GPIO UNCLAIMED) function func4 group gpio70,uart1_pins
+71,Identifiee par DT et Linux,/soc/uart1@20138000:uart1_pins,20138000.uart1 (GPIO UNCLAIMED) function func4 group gpio71,uart1_pins; sensor0_pwdn_pins
+72,Identifiee par DT et Linux,/soc/uart1@20138000:uart1_pins,20138000.uart1 (GPIO UNCLAIMED) function func4 group gpio72,uart1_pins; speak_pins; speak_pins_sleep
+73,Identifiee par DT et Linux,/soc/uart1@20138000:uart1_pins,20138000.uart1 (GPIO UNCLAIMED) function func4 group gpio73,uart1_pins
+74,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),
+75,Identifiee par DT et Linux,/gpio_export/bt_wake_host:gpios:flags=0,(MUX UNCLAIMED) ak-pinctrl:75,
+76,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),tf_det_pins
+77,Identifiee par DT et Linux,/gpio_export/bt_en:gpios:flags=0,(MUX UNCLAIMED) ak-pinctrl:77,
+78,Identifiee par DT et Linux,/soc/mmc2@201B0000:wifi_rst_pins; /soc/mmc2@201B0000:rst-pins:flags=1,201b0000.mmc2 (GPIO UNCLAIMED) function default func group gpio78,wifi_rst_pins; led_pins; led_pins_sleep
+79,Identifiee par DT et Linux,/leds/button3_led:gpios:flags=0,(MUX UNCLAIMED) ak-pinctrl:79,tf_en_pins
+80,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),
+81,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),
+82,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),spi_nand_flash_cs_pins; spi_nand_flash_cs_pins_sleep
+83,Identifiee par DT et Linux,/srgb:srgb_pins; /srgb:spi-cs-pin:flags=1,srgb (GPIO UNCLAIMED) function default func group gpio83,i2c2_pins; i2c2_sleep_pins; srgb_pins
+84,Identifiee par DT et Linux,/srgb:srgb_pins; /srgb:spi-clk-pin:flags=1,srgb (GPIO UNCLAIMED) function default func group gpio84,i2c2_pins; i2c2_sleep_pins; srgb_pins
+85,Identifiee par DT et Linux,/leds/button2_led:gpios:flags=0,(MUX UNCLAIMED) ak-pinctrl:85,ethernet_rmii0_rst_pins; ethernet_rmii0_rst_pins_sleep
+86,Identifiee par DT et Linux,/srgb:srgb_pins; /srgb:spi-mosi-pin:flags=1,srgb (GPIO UNCLAIMED) function default func group gpio86,ethernet_rmii1_rst_pins; ethernet_rmii1_rst_pins_sleep; srgb_pins
+87,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),
+88,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),
+89,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),
+90,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),
+91,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),
+92,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),
+93,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),
+94,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),
+95,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),
+96,Inconnue sur cette carte,,(MUX UNCLAIMED) (GPIO UNCLAIMED),

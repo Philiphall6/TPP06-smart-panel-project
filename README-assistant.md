@@ -1,4 +1,13 @@
-# Assistant TPP06 — 0.1.0-rc3
+# Assistant TPP06 — préparation v0.2
+
+La version de développement `0.2.0-dev` accompagne la qualification ESPHome
+2026.12. Le contrôle de programme distingue maintenant les backends relais
+`direct` et `linux_service`, et la présence du diagnostic Linux sans GPIO.
+Il n'exécute rien et ne refuse pas un programme pour son seul numéro ESPHome.
+Un résultat conforme ne certifie pas le matériel : un client `linux_service`
+exige un service compatible déjà installé, pas seulement une OTA d'interface.
+L'onglet « Relais locaux » regroupe les étapes séparées et leurs confirmations.
+Les parcours Windows réel et panneau neuf restent à qualifier.
 
 [English guide](docs/en/21-assistant-ordinateur.md) · Boutons **Français / English** dans la fenêtre.
 

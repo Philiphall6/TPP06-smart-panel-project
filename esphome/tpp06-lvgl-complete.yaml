@@ -1,7 +1,8 @@
 # Modèle complet portable. Compiler dans ESPHome Device Builder sur HA.
 # Aucun Wi-Fi, mot de passe, adresse IP ou appareil personnel n'est inclus.
 # Garder l'identité et les clés de votre installation lors d'une mise à jour.
-# Les imports sont figés sur la même release ; pas de suivi automatique de main.
+# Préparation v0.2 : branche de qualification, PAS une release stable figée.
+# Pour la production, utiliser le tag de la dernière release validée.
 
 # [TPP06] 01 — PERSONNALISATION : noms, entités HA, matériel et couleurs
 substitutions:
@@ -24,7 +25,7 @@ substitutions:
 packages:
   release:
     url: https://github.com/Philiphall6/TPP06-smart-panel-project
-    ref: v0.1.9-rc2
+    ref: prepare-v0.2-esphome-2026.12
     files:
       - esphome/tpp06-lvgl-modern.yaml
       - esphome/packages/local-relays-experimental.yaml
@@ -34,6 +35,11 @@ packages:
       - esphome/packages/driver-diagnostics.yaml
       - esphome/packages/screen-controls.yaml
       - esphome/packages/linux-ble.yaml
+      - esphome/packages/relay-diagnostics.yaml
+      # Option après validation du bouton supérieur sur votre variante :
+      # - esphome/packages/top-button-settings.yaml
+      # Option VNC (serveur séparé et secret tpp06_vnc_password nécessaires) :
+      # - esphome/packages/web-browser.yaml
     refresh: never
 
 # Tous les pilotes de cette liste proviennent du même tag que les packages.
@@ -42,7 +48,7 @@ external_components:
   - source:
       type: git
       url: https://github.com/Philiphall6/TPP06-smart-panel-project
-      ref: v0.1.9-rc2
+      ref: prepare-v0.2-esphome-2026.12
       path: esphome-components
     refresh: never
     components:
@@ -61,14 +67,19 @@ external_components:
       - tpp06_health
       - tpp06_local_relays
       - bluetooth_proxy
+      - tpp06_top_button
+      - tpp06_vnc_view
 
 # SÉCURITÉ : première mise en service en observation, aucune sortie commandée.
 # Après validation sur place seulement : passer control_enabled à true.
 # Mise à jour d'un panneau déjà validé : reporter votre réglage existant.
 tpp06_local_relays:
+  # Ne passer à linux_service qu'après installation/vérification du service
+  # indépendant. Une OTA seule n'installe pas ce service Linux.
+  backend: direct
   control_enabled: false
 
 # [TPP06] BUILDER : modèle public proposé à l'import
 dashboard_import:
-  package_import_url: github://Philiphall6/TPP06-smart-panel-project/esphome/tpp06-lvgl-complete.yaml@v0.1.9-rc2
+  package_import_url: github://Philiphall6/TPP06-smart-panel-project/esphome/tpp06-lvgl-complete.yaml@prepare-v0.2-esphome-2026.12
   import_full_config: true

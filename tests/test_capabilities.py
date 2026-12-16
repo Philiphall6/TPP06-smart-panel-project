@@ -16,11 +16,16 @@ class CapabilityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             env = dict(os.environ)
-            for kind in ("SYS", "PROC", "DEV", "BASE", "MODULES"):
+            for kind in ("SYS", "PROC", "DEV", "BASE", "MODULES", "KERNEL_MODULES"):
                 path = root / kind
                 path.mkdir()
                 env["TPP06_CAP_" + kind] = str(path)
             (root / "DEV/rtc0").touch()
+            (root / "MODULES/cdc-acm.ko").touch()
+            ffs = root / "KERNEL_MODULES/example/kernel/drivers/usb/gadget/function/usb_f_fs.ko"
+            ffs.parent.mkdir(parents=True)
+            ffs.touch()
+            (root / "SYS/class/udc/20200000.usb").mkdir(parents=True)
             (root / "SYS/class/bluetooth/hci0").mkdir(parents=True)
             (root / "BASE/local_control_confirmed").write_text("yes\n")
             (root / "BASE/wifi_editor_enabled").write_text("no\n")
@@ -34,14 +39,22 @@ class CapabilityTests(unittest.TestCase):
             self.assertEqual(report["inventory"]["bluetooth"], "present")
             self.assertEqual(report["inventory"]["audio_node"], "absent")
             self.assertEqual(report["inventory"]["offline"], "confirmed")
+            self.assertEqual(report["inventory"]["usb_udc"], "present")
+            self.assertEqual(report["inventory"]["usb_ffs_module"], "present")
+            self.assertEqual(report["inventory"]["usb_acm_function_module"], "absent")
+            self.assertEqual(report["inventory"]["usb_serial_node"], "absent")
             self.assertNotIn("SECRET", str(report))
             for invalid in (result.stdout + "CAP_FORMAT=1\n",
                             result.stdout.replace("CAP_RTC_NODE=present", "CAP_RTC_NODE=SECRET"),
-                            result.stdout.replace("CAP_FORMAT=1\n", ""),
+                            result.stdout.replace("CAP_FORMAT=2\n", ""),
                             result.stdout + "CAP_PRIVATE=SECRET\n", "x" * 131073):
                 with self.assertRaises(ValueError):
                     module.parse_inventory(invalid)
             self.assertEqual(secret.read_text(), "SECRET_MUST_NOT_APPEAR")
+            legacy = "\n".join(line for line in result.stdout.splitlines()
+                               if line.split("=", 1)[0].removeprefix("CAP_") not in module.ADDED_V2)
+            legacy = legacy.replace("CAP_FORMAT=2", "CAP_FORMAT=1")
+            self.assertEqual(module.parse_inventory(legacy)["inventory"]["usb_udc"], "not_observed")
 
     def test_no_active_operation_in_inventory(self):
         source = (ROOT / "device/tpp06-capabilities.sh").read_text()
