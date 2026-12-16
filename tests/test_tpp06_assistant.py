@@ -224,14 +224,15 @@ class GuiSourceTests(unittest.TestCase):
         source = Path(gui.__file__).read_text()
         for forbidden in ("Commission(", ".restore(", ".enable_adb(", "shell=True"):
             self.assertNotIn(forbidden, source)
-        # The new journalled handoff is not the old direct installer. Keep the
-        # ban on every other install() receiver without matching mere text.
+        # Journalled handoff and installed-service update are not the old
+        # direct installer. Keep the ban on every other install() receiver.
         calls = [node for node in ast.walk(ast.parse(source))
                  if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                  and node.func.attr == "install"]
-        self.assertEqual(len(calls), 1)
-        self.assertIsInstance(calls[0].func.value, ast.Name)
-        self.assertEqual(calls[0].func.value.id, "handoff")
+        self.assertEqual(len(calls), 2)
+        self.assertTrue(all(isinstance(call.func.value, ast.Name) for call in calls))
+        self.assertEqual({call.func.value.id for call in calls}, {"handoff", "update"})
+        self.assertIn("import tpp06_relay_update as update", source)
 
 
 if __name__ == "__main__":
