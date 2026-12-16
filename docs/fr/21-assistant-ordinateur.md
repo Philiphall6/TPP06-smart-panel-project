@@ -1,11 +1,91 @@
 # Assistant TPP06 sur ordinateur — installation et maintenance
 
-Version de l’assistant : **0.1.0-rc3**. Les huit parcours sont raccordés à la
+Version de développement de l’assistant : **0.2.0-dev**. Les parcours sont raccordés à la
 fenêtre ; les opérations ne partent jamais au lancement. **L’orchestration
 complète n’est pas encore validée sur un panneau neuf, ni sur Windows réel.**
 Les tests automatisés utilisent des consoles, fichiers, API et NAND simulés.
 Une validation matérielle accompagnée reste nécessaire avant une diffusion
 comme installateur grand public.
+
+## Mettre à jour un service Linux déjà installé
+
+**L’OTA ESPHome ne met pas à jour le service Linux des relais.** L’onglet
+**5. Relais locaux** sépare désormais la première migration et la maintenance
+d’un service V2 déjà installé. Cette maintenance ne remplace ni le YAML,
+ni l’interface, ni les services Wi-Fi/SSH, ni les préférences.
+
+Le panneau doit déjà utiliser `backend: linux_service`, `control_enabled: true`,
+le protocole V2 `switch3` et les scripts de démarrage reconnus de cette version.
+Les variantes à trois touches inversées ne deviennent pas compatibles par ce
+seul contrôle. Un script différent, un service indisponible, une mise à jour en
+attente de reboot ou un manque de place sont refusés, sans nettoyage automatique.
+Ce n’est **pas** le parcours de migration d’un panneau `backend: direct`.
+
+1. Récupérer **`tpp06-relay-service`**, son `SHA256SUMS.txt` et `build.json` dans
+   l’artefact `TPP06-relay-service-<commit>` d’une exécution réussie du workflow
+   [ESPHome compatibility](https://github.com/Philiphall6/TPP06-smart-panel-project/actions/workflows/compatibility.yml).
+   Utiliser l’assistant et le service issus du même commit qualifié. Les artefacts
+   Actions sont temporaires et leur téléchargement peut nécessiter un compte GitHub.
+   **Ce service n’est pas le fichier `program` ESPHome et ne doit pas être envoyé par OTA.**
+   Le checksum vérifie l’intégrité, pas l’identité de l’auteur : ne pas exécuter un
+   binaire d’origine inconnue. Les sections ELF ne sont pas des signatures.
+2. Être sur place avec récupération UART, alimentation stable et aucune OTA en
+   cours. Dans l’assistant, choisir **Mettre à jour le service Linux installé**.
+   Sélectionner le service et un dossier privé de sauvegarde sur le PC.
+3. Le programme conserve les originaux sur le PC **et** le panneau, vérifie les
+   contrats client/service, teste les appels Linux du candidat sans GPIO, puis
+   remplace le service et son empreinte sous verrou de démarrage. Il conserve
+   au moins 8 Mio de réserve. Le service déjà en mémoire continue de fonctionner.
+4. Conserver le nouveau `operation.json`. Choisir **Contrôler la mise à jour Linux**,
+   puis **Redémarrer après la mise à jour Linux** après une nouvelle confirmation.
+   **Pas d’OTA ni de soft reboot entre ces étapes.** Les charges peuvent changer
+   d’état au redémarrage Linux.
+5. Refaire le contrôle : `service_actif_verifie: true` confirme l’empreinte des
+   processus et une réponse V2 disponible, **pas** le fonctionnement électrique.
+   Tester physiquement les trois boutons, puis les conditions hors HA/réseau
+   uniquement avec un plan de récupération sur place.
+
+Après une interruption, utiliser uniquement le contrôle du journal. Ne pas
+effacer le verrou, relancer l’installation ou redémarrer si les fichiers ne sont
+pas conformes. Une coupure pendant le remplacement peut laisser le prochain
+démarrage en maintenance ; les sauvegardes permettent un diagnostic manuel,
+pas une restauration automatique certifiée. La nouvelle transaction doit encore
+être qualifiée sur matériel ; les tests automatisés simulent les interruptions.
+
+### Même opération manuellement, sans fenêtre
+
+Depuis la racine du dossier, utiliser le Python de l’environnement assistant :
+`.venv-assistant/bin/python` sous Linux, `.venv-assistant\\Scripts\\python.exe`
+sous Windows. Les exemples ci-dessous utilisent `python` de cet environnement.
+L’accès ADB doit **déjà** être activé et authentifié ; aucun déblocage n’est lancé.
+Remplacer `192.0.2.10` par l’IP du panneau et les chemins par vos fichiers.
+Le dossier privé parent doit déjà exister. Le mot de passe est demandé masqué,
+jamais fourni dans la commande ou conservé dans le journal.
+
+```sh
+python tools/tpp06_relay_update.py install --host 192.0.2.10 --backup-dir /chemin/prive --service /chemin/tpp06-relay-service --confirm-on-site
+python tools/tpp06_relay_update.py status --host 192.0.2.10 --journal /chemin/prive/tpp06-operation-XXX/operation.json
+```
+
+Uniquement après un contrôle conforme et avec récupération sur place :
+
+```sh
+python tools/tpp06_relay_update.py reboot --host 192.0.2.10 --journal /chemin/prive/tpp06-operation-XXX/operation.json --confirm-on-site
+```
+
+Après reconnexion, répéter **`status`**, jamais `reboot`. La commande est commune
+à l’assistant : mêmes sauvegardes, gardes, refus et journal. L’option `--adb`
+permet de sélectionner `adb.exe` ou un chemin hors du PATH.
+
+Pour les mainteneurs disposant du dépôt source complet et du compilateur
+`zig-cxx` préparé par le composant `host`, la construction sans accès au panneau est :
+
+```sh
+python tools/build_relay_service.py --cxx /chemin/.esphome/tpp06-armv5-zig/zig-cxx --output-dir /chemin/dossier-vide
+```
+
+Le résultat est statique ARMv5 ; le contrat et le diagnostic Linux sont contrôlés
+sans exécution. `build.json` indique le commit et si le dépôt était modifié.
 
 ## 1. Ouvrir l’assistant
 

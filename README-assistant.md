@@ -7,6 +7,10 @@ Il n'exécute rien et ne refuse pas un programme pour son seul numéro ESPHome.
 Un résultat conforme ne certifie pas le matériel : un client `linux_service`
 exige un service compatible déjà installé, pas seulement une OTA d'interface.
 L'onglet « Relais locaux » regroupe les étapes séparées et leurs confirmations.
+Il comprend aussi **Mettre à jour le service Linux installé**, son contrôle et
+son reboot séparé. La [procédure manuelle](docs/fr/21-assistant-ordinateur.md#mettre-à-jour-un-service-linux-déjà-installé)
+emploie le même code et les mêmes vérifications, sans fenêtre. Aucun service
+Wi-Fi/SSH, YAML ou réglage personnel n’est remplacé par cette opération relais V2.
 Les parcours Windows réel et panneau neuf restent à qualifier.
 
 [English guide](docs/en/21-assistant-ordinateur.md) · Boutons **Français / English** dans la fenêtre.

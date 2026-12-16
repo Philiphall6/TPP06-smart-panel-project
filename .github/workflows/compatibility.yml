@@ -38,6 +38,21 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install esphome==2026.12.0 pyelftools
-      - run: python tools/check_esphome_build.py --backend '${{ matrix.backend }}'
-      # No artifact upload: deterministic test credentials must never become
-      # a release firmware. The real user always compiles with their secrets.
+      - if: matrix.backend == 'direct'
+        run: python tools/check_esphome_build.py --backend direct
+      - if: matrix.backend == 'linux_service'
+        run: |
+          mkdir relay-artifact
+          python tools/check_esphome_build.py --backend linux_service --relay-output-dir relay-artifact
+      # Only the standalone daemon has no HA/API/VNC credentials. NEVER upload
+      # the synthetic ESPHome UI: users compile that with their own secrets.
+      - uses: actions/upload-artifact@v4
+        if: matrix.backend == 'linux_service'
+        with:
+          name: TPP06-relay-service-${{ github.sha }}
+          path: |
+            relay-artifact/tpp06-relay-service
+            relay-artifact/SHA256SUMS.txt
+            relay-artifact/build.json
+          if-no-files-found: error
+          retention-days: 30

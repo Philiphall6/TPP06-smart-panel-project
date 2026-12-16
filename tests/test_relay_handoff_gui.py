@@ -13,6 +13,7 @@ from tpp06_assistant_i18n import Language
 import tpp06_assistant_core as core
 import tpp06_assistant_resources as resources
 import tpp06_relay_handoff as handoff
+import tpp06_relay_update as update
 import package_assistant
 import package_project
 
@@ -30,7 +31,7 @@ class GuidedRelayTests(unittest.TestCase):
 
     def test_cancel_each_new_action_never_connects_or_starts_work(self):
         self.app.operation_form.return_value = None
-        for action in ("relay-handoff", "relay-handoff-status", "relay-handoff-reboot"):
+        for action in ("relay-handoff", "relay-handoff-status", "relay-handoff-reboot", "relay-update", "relay-update-status", "relay-update-reboot"):
             self.app.operation(action)
         self.connected.assert_not_called()
         self.app.values.assert_not_called()
@@ -38,7 +39,7 @@ class GuidedRelayTests(unittest.TestCase):
 
     def test_install_and_reboot_require_an_explicit_boolean_for_each_form(self):
         for value in (None, False, 1, "yes", "True"):
-            for action in ("relay-handoff", "relay-handoff-reboot"):
+            for action in ("relay-handoff", "relay-handoff-reboot", "relay-update", "relay-update-reboot"):
                 with self.subTest(value=value, action=action):
                     self.app.operation_form.return_value = {"journal": "record", "parent": "private", "confirmed_on_site": value}
                     self.app.operation(action)
@@ -93,7 +94,8 @@ class GuidedRelayTests(unittest.TestCase):
                 and isinstance(node.args[0], ast.Name) and node.args[0].id == "relays"]
         rows.sort(key=lambda node: node.lineno)
         self.assertEqual([ast.literal_eval(row.args[3].body.args[0]) for row in rows], [
-            "relay-tools", "relay-stage", "relay-status", "relay-handoff", "relay-handoff-status", "relay-handoff-reboot"])
+            "relay-tools", "relay-stage", "relay-status", "relay-handoff", "relay-handoff-status", "relay-handoff-reboot",
+            "relay-update", "relay-update-status", "relay-update-reboot"])
         language = Language()
         language.code = "en"
         for row in rows:
@@ -107,13 +109,25 @@ class GuidedRelayTests(unittest.TestCase):
             self.assertEqual(resources.tool_status(folder, "relay-tools"), {"nandtool": "missing"})
         self.assertEqual(resources.REQUIRED["relay-tools"], resources.REQUIRED["nand"])
 
+    def test_update_uses_shared_cli_backend_and_never_chains_reboot(self):
+        self.app.operation_form.return_value = {"parent": "private", "service": "daemon", "confirmed_on_site": True}
+        with patch.object(update, "install", return_value={}) as install, patch.object(update, "reboot") as reboot:
+            self.app.operation("relay-update")
+        install.assert_called_once_with("mocked-session", "private", "daemon", confirmed_on_site=True)
+        reboot.assert_not_called()
+        self.app.operation_form.return_value = {"journal": "record"}
+        with patch.object(update, "inspect", return_value={}) as inspect:
+            self.app.operation("relay-update-status")
+        inspect.assert_called_once_with("mocked-session", "record")
+        self.assertFalse(self.app.operation_form.call_args.kwargs["mutating"])
+
     def test_source_archive_and_lean_runtime_include_all_handoff_dependencies(self):
         with tempfile.TemporaryDirectory() as folder:
             archive = package_assistant.build(folder)
             with zipfile.ZipFile(archive) as z:
                 names = set(z.namelist())
                 for name in ("tools/tpp06_relay_handoff.py", "tools/tpp06_assistant_relays.py",
-                             "tools/tpp06_relay_contract.py", "tools/tpp06_relay_tools.py",
+                             "tools/tpp06_relay_contract.py", "tools/tpp06_relay_tools.py", "tools/tpp06_relay_update.py",
                              "device/relay-service/file_checks.sh", "device/tpp06-relay-start.sh"):
                     self.assertIn("TPP06-Assistant/" + name, names)
                     self.assertTrue(package_project.include(name))

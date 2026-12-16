@@ -2,6 +2,14 @@
 import weakref
 
 EN = {
+    "Mettre à jour le service Linux installé": "Update the installed Linux service",
+    "Service relais V2 uniquement : sauvegarde, contrôle Linux et remplacement. Aucun reboot automatique.": "V2 relay service only: backup, Linux compatibility check and replacement. No automatic reboot.",
+    "Contrôler la mise à jour Linux": "Check the Linux service update",
+    "Lecture seule du journal, des sauvegardes et du service actif. Aucune reprise automatique.": "Read-only check of the record, backups and running service. No automatic resume.",
+    "Redémarrer après la mise à jour Linux": "Reboot after the Linux service update",
+    "Activation séparée sur place. Ne lancer aucune OTA avant ce reboot et les vérifications.": "Separate on-site activation. Do not run OTA before this reboot and verification.",
+    "Service relais V2 déjà installé uniquement. Sauvegardes privées et contrôle Linux avant remplacement. Aucun arrêt du service ni reboot ici. Après interruption : contrôler le journal, ne pas rejouer. Présence avec récupération UART requise ; aucune OTA en parallèle.": "Already installed V2 relay service only. Private backups and Linux compatibility check before replacement. No service stop or reboot here. After interruption, inspect the record; do not replay. On-site UART recovery required; no concurrent OTA.",
+    "Reboot Linux séparé, uniquement après contrôle complet. Les charges peuvent changer d’état. Une demande déjà enregistrée ne sera pas rejouée. Tester les boutons sur place après le démarrage.": "Separate Linux reboot, only after complete verification. Connected loads may change state. An already recorded request will not be replayed. Test the physical buttons on site after boot.",
     "Ce fichier est le service relais Linux, pas le programme ESPHome de l’écran.": "This file is the Linux relay service, not the display's ESPHome program.",
     "Première installation : utiliser le backend direct. Installer le service relais séparément avant un client linux_service.": "First installation: use the direct backend. Install the relay service separately before a linux_service client.",
     "Teste SSH, API, OTA et maintenance ; ADB est contrôlé séparément.": "Checks SSH, API, OTA and maintenance; ADB is checked separately.",

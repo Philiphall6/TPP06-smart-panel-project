@@ -139,6 +139,15 @@ class Assistant:
         self.row(relays, "Redémarrer pour les relais indépendants",
                  "Étape distincte sur place : un reboot Linux uniquement si la bascule est complète. Les charges peuvent changer d’état.",
                  lambda: self.operation("relay-handoff-reboot"))
+        self.row(relays, "Mettre à jour le service Linux installé",
+                 "Service relais V2 uniquement : sauvegarde, contrôle Linux et remplacement. Aucun reboot automatique.",
+                 lambda: self.operation("relay-update"))
+        self.row(relays, "Contrôler la mise à jour Linux",
+                 "Lecture seule du journal, des sauvegardes et du service actif. Aucune reprise automatique.",
+                 lambda: self.operation("relay-update-status"))
+        self.row(relays, "Redémarrer après la mise à jour Linux",
+                 "Activation séparée sur place. Ne lancer aucune OTA avant ce reboot et les vérifications.",
+                 lambda: self.operation("relay-update-reboot"))
         self.row(recovery, "Inspecter un journal privé", "Vérifier les sauvegardes et afficher la phase sans relancer l’opération.", self.inspect_journal)
         self.row(recovery, "Guide et limites de récupération", "Si un intent reste ambigu, ne pas supprimer le verrou ni rejouer une installation.", lambda: self.guide("21-assistant-ordinateur.md"))
 
@@ -456,7 +465,7 @@ class Assistant:
                 return
             if mutating and not messagebox.askyesno("Confirmer cette opération uniquement", title + "\n\n" + warning, parent=window):
                 return
-            if action in ("relay-handoff", "relay-handoff-reboot"):
+            if action in ("relay-handoff", "relay-handoff-reboot", "relay-update", "relay-update-reboot"):
                 # Fresh consent for THIS operation only; never remembered for
                 # the next form or inferred from a selected journal.
                 data["confirmed_on_site"] = confirmation.get() is True
@@ -537,6 +546,16 @@ class Assistant:
                                      "Le réseau sera interrompu et les charges peuvent changer d’état. "
                                      "Une intention déjà enregistrée interdit de répéter la demande, même si la réponse a été perdue. "
                                      "Aucun retour automatique Tuya. Après le démarrage, contrôler le journal et tester physiquement les trois boutons."),
+            "relay-update": ("Mettre à jour le service Linux installé",
+                             [workspace, ("service", "Service relais candidat ARMv5", "file")],
+                             "Service relais V2 déjà installé uniquement. Sauvegardes privées et contrôle Linux avant remplacement. "
+                             "Aucun arrêt du service ni reboot ici. Après interruption : contrôler le journal, ne pas rejouer. "
+                             "Présence avec récupération UART requise ; aucune OTA en parallèle."),
+            "relay-update-status": ("Contrôler la mise à jour Linux", [journal],
+                                    "Lecture seule du journal, des sauvegardes et du service actif. Aucune reprise automatique."),
+            "relay-update-reboot": ("Redémarrer après la mise à jour Linux", [journal],
+                                    "Reboot Linux séparé, uniquement après contrôle complet. Les charges peuvent changer d’état. "
+                                    "Une demande déjà enregistrée ne sera pas rejouée. Tester les boutons sur place après le démarrage."),
             "logo": ("Remplacer uniquement le logo NAND", [workspace, artifacts, ("image", "Logo Home Assistant fourni / autre image compatible", "file")],
                      "Écriture NAND distincte de l’OTA : double lecture de l’original et sauvegarde PC, puis relecture après écriture. "
                      "Une coupure électrique reste dangereuse. Une seule tentative de restauration de l’original est prévue en cas d’échec. Aucun reboot."),
@@ -553,10 +572,10 @@ class Assistant:
         }
         title, fields, warning = forms[action]
         data = self.operation_form(title, fields, warning,
-                                   mutating=action not in ("verify", "logo-status", "relay-status", "relay-handoff-status"), action=action)
+                                   mutating=action not in ("verify", "logo-status", "relay-status", "relay-handoff-status", "relay-update-status"), action=action)
         if data is None:
             return
-        if action in ("relay-handoff", "relay-handoff-reboot") and data.get("confirmed_on_site") is not True:
+        if action in ("relay-handoff", "relay-handoff-reboot", "relay-update", "relay-update-reboot") and data.get("confirmed_on_site") is not True:
             self.append("Confirmation sur place manquante. Aucune connexion ni opération lancée.")
             return
         if action == "restore":
@@ -607,6 +626,13 @@ class Assistant:
                 if action == "relay-handoff-reboot":
                     return handoff.reboot(session, data["journal"], confirmed_on_site=data["confirmed_on_site"])
                 return handoff.install(session, data["parent"], data["journal"], confirmed_on_site=data["confirmed_on_site"])
+            if action in ("relay-update", "relay-update-status", "relay-update-reboot"):
+                import tpp06_relay_update as update
+                if action == "relay-update-status":
+                    return update.inspect(session, data["journal"])
+                if action == "relay-update-reboot":
+                    return update.reboot(session, data["journal"], confirmed_on_site=data["confirmed_on_site"])
+                return update.install(session, data["parent"], data["service"], confirmed_on_site=data["confirmed_on_site"])
             if action == "reboot":
                 return jobs.reboot_prepared(session, data["journal"])
             if action == "logo":

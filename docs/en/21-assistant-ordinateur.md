@@ -1,8 +1,73 @@
-# Desktop assistant — 0.1.0-rc3
+# Desktop assistant — 0.2.0-dev
 
 Experimental setup and maintenance for the known TPP06 / AK3761E variant,
 Linux `4.4.192V2.4`. Simulated tests and Mint GUI checks are not validation of
 the complete workflow on a new panel or real Windows hardware.
+
+## Update an already installed Linux relay service
+
+**ESPHome OTA does not update the Linux daemon.** In **5. Local relays**, use
+**Update the installed Linux service**, then **Check the Linux service update**,
+and finally **Reboot after the Linux service update**, with a fresh on-site
+confirmation. Do not use the first-migration workflow for an existing service.
+This operation only replaces the V2 daemon and its commissioning digest. UI,
+personal YAML, Wi-Fi/SSH services and preferences remain unchanged.
+
+Requirements: an available commissioned `switch3` V2 service, active ESPHome
+client (`backend: linux_service`, `control_enabled: true`), recognized boot
+scripts, stable power, on-site UART recovery, no concurrent OTA. Unknown scripts,
+pending updates, unavailable services and insufficient space fail closed.
+This does not qualify different physical button mappings or direct backends.
+
+Get `tpp06-relay-service`, `SHA256SUMS.txt` and `build.json` from a successful
+[ESPHome compatibility workflow](https://github.com/Philiphall6/TPP06-smart-panel-project/actions/workflows/compatibility.yml),
+artifact `TPP06-relay-service-<commit>`. Use the assistant from the same qualified
+commit. These temporary Actions artifacts may require GitHub sign-in.
+**This is NOT the ESPHome `program` file; never upload the daemon by OTA.**
+Hashes check integrity, not authorship; ELF contracts are not signatures.
+
+The update saves originals on the PC and panel, checks contracts and runs the
+candidate's read-only Linux preflight before changing active files. A boot
+interlock guards replacement; commit happens last, with an 8 MiB reserve.
+The old daemon continues in memory until a separate Linux reboot. Keep the new
+`operation.json`. No OTA or soft restart between installation and verification.
+Connected loads may change state on reboot. After reboot, `service_actif_verifie`
+checks running hashes and V2 availability, not electrical operation. Test the
+buttons physically; qualify offline behavior separately with recovery available.
+
+After interruption, inspect only: never delete a lock, replay installation or
+reboot an incomplete set. A power loss may leave boot in maintenance. This new
+update transaction has simulated interruption tests, not completed hardware
+qualification or a certified automatic rollback.
+
+### Manual command-line equivalent
+
+Use the assistant environment's Python, from the package root. The private
+backup parent must already exist, and authenticated ADB must already be enabled.
+Replace the documentation IP and paths. The root password is prompted securely,
+not passed as an argument or saved. `--adb` can select an explicit adb.exe path.
+
+```sh
+python tools/tpp06_relay_update.py install --host 192.0.2.10 --backup-dir /private/backups --service /path/tpp06-relay-service --confirm-on-site
+python tools/tpp06_relay_update.py status --host 192.0.2.10 --journal /private/backups/tpp06-operation-XXX/operation.json
+```
+
+Only after a successful check and renewed on-site confirmation:
+
+```sh
+python tools/tpp06_relay_update.py reboot --host 192.0.2.10 --journal /private/backups/tpp06-operation-XXX/operation.json --confirm-on-site
+```
+
+After reconnection repeat `status`, never `reboot`. GUI and CLI share the same
+transaction code. For maintainers with a full source checkout and the `zig-cxx`
+wrapper prepared by this project's host component:
+
+```sh
+python tools/build_relay_service.py --cxx /path/.esphome/tpp06-armv5-zig/zig-cxx --output-dir /existing/empty-directory
+```
+
+The static ARMv5 daemon and preflight contract are checked without execution.
+`build.json` records the source commit and whether the working tree was modified.
 
 ## Start on your computer
 

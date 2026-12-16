@@ -49,11 +49,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--backend', choices=('direct', 'linux_service'), default='linux_service')
     parser.add_argument('--parent', type=Path, help='Existing directory for the new temporary build folder')
+    parser.add_argument('--relay-output-dir', type=Path, help='Also build the separate daemon into an existing empty directory')
     args = parser.parse_args()
     folder = Path(tempfile.mkdtemp(prefix='tpp06-compat-', dir=args.parent))
     path = prepare(folder, args.backend)
     print('Synthetic test build only, NEVER install:', path, flush=True)
-    return subprocess.run([sys.executable, '-m', 'esphome', 'compile', str(path)], check=False).returncode
+    result = subprocess.run([sys.executable, '-m', 'esphome', 'compile', str(path)], check=False).returncode
+    if result == 0 and args.relay_output_dir is not None:
+        from build_relay_service import build
+        build(folder / '.esphome/tpp06-armv5-zig/zig-cxx', args.relay_output_dir)
+    return result
 
 
 if __name__ == '__main__':
