@@ -9,6 +9,7 @@
 
 #include "esphome/components/display/display.h"
 #include "esphome/core/component.h"
+#include "esphome/core/version.h"
 
 namespace esphome::fbdev {
 
@@ -36,9 +37,17 @@ class FbdevDisplay final : public display::Display {
   }
 
  protected:
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
+  void draw_pixels_internal(int x_start, int y_start, int w, int h, const uint8_t *ptr,
+                            display::ColorBitness bitness, bool big_endian,
+                            int x_offset, int y_offset, int x_pad) override;
+#else
   void draw_pixels_at(int x_start, int y_start, int w, int h, const uint8_t *ptr,
                       display::ColorOrder order, display::ColorBitness bitness, bool big_endian,
                       int x_offset, int y_offset, int x_pad) override;
+#endif
+  void copy_rgb565_(int x_start, int y_start, int w, int h, const uint8_t *ptr,
+                    int x_offset, int y_offset, int x_pad);
   int get_width_internal() override { return this->width_; }
   int get_height_internal() override { return this->height_; }
 

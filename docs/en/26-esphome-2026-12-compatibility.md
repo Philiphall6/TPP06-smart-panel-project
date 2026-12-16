@@ -6,6 +6,9 @@ firmware was uploaded. See the [detailed French qualification notes](../fr/26-co
 
 - Added the preference backend `sync() const` method required by ESPHome 2026.12,
   preserving the existing atomic persistence and error handling.
+- Framebuffer driver uses the new `draw_pixels_internal()` API from 2026.11,
+  retaining the older API path. RGB565/BGR565 bulk copies remain tested and
+  active clipping uses the new API's per-pixel fallback.
 - The relay engine falls back from libc `/proc` iteration to `getdents64`/`getdents`
   only on `ENOSYS`. Permission/read errors still prevent GPIO ownership; stock
   Tuya exclusion remains active. This is not a change to every `/proc` reader.

@@ -165,6 +165,22 @@ void FbdevDisplay::draw_pixel_at(int x, int y, Color color) {
   this->dirty_ = true;
 }
 
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
+void FbdevDisplay::draw_pixels_internal(int x_start, int y_start, int w, int h, const uint8_t *ptr,
+                                       display::ColorBitness bitness, bool big_endian,
+                                       int x_offset, int y_offset, int x_pad) {
+  if (this->memory_ == nullptr)
+    return;
+  // The new API always supplies RGB. Override only this hook: keeping the
+  // legacy override as well would recurse through Display's compatibility shim.
+  if (this->rotation_ != display::DISPLAY_ROTATION_0_DEGREES || bitness != display::COLOR_BITNESS_565 ||
+      big_endian || this->is_clipping()) {
+    Display::draw_pixels_internal(x_start, y_start, w, h, ptr, bitness, big_endian, x_offset, y_offset, x_pad);
+    return;
+  }
+  this->copy_rgb565_(x_start, y_start, w, h, ptr, x_offset, y_offset, x_pad);
+}
+#else
 void FbdevDisplay::draw_pixels_at(int x_start, int y_start, int w, int h, const uint8_t *ptr,
                                   display::ColorOrder order, display::ColorBitness bitness, bool big_endian,
                                   int x_offset, int y_offset, int x_pad) {
@@ -174,7 +190,12 @@ void FbdevDisplay::draw_pixels_at(int x_start, int y_start, int w, int h, const 
     Display::draw_pixels_at(x_start, y_start, w, h, ptr, order, bitness, big_endian, x_offset, y_offset, x_pad);
     return;
   }
+  this->copy_rgb565_(x_start, y_start, w, h, ptr, x_offset, y_offset, x_pad);
+}
+#endif
 
+void FbdevDisplay::copy_rgb565_(int x_start, int y_start, int w, int h, const uint8_t *ptr,
+                               int x_offset, int y_offset, int x_pad) {
   const int source_stride = x_offset + w + x_pad;
   const auto *source = reinterpret_cast<const uint16_t *>(ptr) + y_offset * source_stride + x_offset;
   for (int y = 0; y < h; y++) {

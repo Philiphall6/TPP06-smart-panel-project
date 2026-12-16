@@ -31,6 +31,7 @@ DISPLAY = r'''
 #pragma once
 #include <cstdint>
 #include "esphome/core/component.h"
+#include "esphome/core/version.h"
 namespace esphome {
 struct Color { uint8_t r, g, b; };
 namespace display {
@@ -46,10 +47,21 @@ class Display : public Component {
   virtual int get_height() = 0;
   virtual void draw_pixel_at(int, int, Color) = 0;
   void flush(int x, int y, int w, int h, const uint8_t *data) {
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
+    draw_pixels_internal(x, y, w, h, data, COLOR_BITNESS_565, false, 0, 0, 0);
+#else
     draw_pixels_at(x, y, w, h, data, COLOR_ORDER_RGB, COLOR_BITNESS_565, false, 0, 0, 0);
+#endif
   }
+  bool clipped = false;
+  int fallbacks = 0;
  protected:
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
+  virtual void draw_pixels_internal(int,int,int,int,const uint8_t*,ColorBitness,bool,int,int,int) { ++fallbacks; }
+  bool is_clipping() const { return clipped; }
+#else
   virtual void draw_pixels_at(int,int,int,int,const uint8_t*,ColorOrder,ColorBitness,bool,int,int,int) {}
+#endif
   virtual int get_width_internal() = 0;
   virtual int get_height_internal() = 0;
   bool is_point_clipped(int x, int y) { return x < 0 || y < 0 || x >= get_width() || y >= get_height(); }
@@ -163,6 +175,13 @@ int main() {
   assert(pixels[0] == 31 && pixels[1] == 0);
   assert(pixels[640] == 0 && pixels[641] == 248);
   tiles.loop(); assert(pans == 1);
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
+  tiles.clipped = true;
+  const auto before_clip = pixels;
+  tiles.flush(0, 0, 2, 2, reinterpret_cast<const uint8_t *>(tile));
+  assert(tiles.fallbacks == 1 && pixels == before_clip);
+  tiles.clipped = false;
+#endif
   tiles.on_shutdown();
 
   // Explicit TPP06 RGB565 overrides misleading BGR kernel metadata for both
@@ -209,6 +228,8 @@ class FramebufferPresentationTests(unittest.TestCase):
             base = Path(folder)
             files = {
                 "esphome/core/component.h": COMPONENT,
+                "esphome/core/version.h": '#define VERSION_CODE(y,m,p) ((y)<<16 | (m)<<8 | (p))\n'
+                                          '#define ESPHOME_VERSION_CODE VERSION_CODE(2026, TPP06_TEST_DISPLAY_MONTH, 0)\n',
                 "esphome/components/display/display.h": DISPLAY,
                 "esphome/components/display/display_color_utils.h": '#include "display.h"\n',
                 "esphome/core/hal.h": '#include <cstdint>\nnamespace esphome { uint32_t millis(); }\n',
@@ -225,7 +246,10 @@ class FramebufferPresentationTests(unittest.TestCase):
             command = ["g++", "-std=c++17", "-DUSE_HOST", "-I" + str(base), "-I" + str(driver),
                        str(base / "test.cpp"), str(driver / "fbdev_display.cpp"), "-o", str(binary)]
             command += ["-Wl,--wrap=" + name for name in ("ioctl", "open", "close", "mmap", "munmap")]
-            result = subprocess.run(command, capture_output=True, text=True, timeout=30)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            result = subprocess.run([str(binary)], capture_output=True, text=True, timeout=5)
-            self.assertEqual(result.returncode, 0, result.stderr)
+            for month in (10, 11, 12):
+                with self.subTest(api_month=month):
+                    result = subprocess.run(command + [f"-DTPP06_TEST_DISPLAY_MONTH={month}"],
+                                            capture_output=True, text=True, timeout=30)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    result = subprocess.run([str(binary)], capture_output=True, text=True, timeout=5)
+                    self.assertEqual(result.returncode, 0, result.stderr)

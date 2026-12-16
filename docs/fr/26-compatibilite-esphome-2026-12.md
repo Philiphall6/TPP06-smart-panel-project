@@ -18,6 +18,10 @@ de toutes les variantes TPP06. Aucun programme de test n’a été envoyé au pa
   Ce correctif concerne le moteur relais, pas tous les accès `/proc` du projet.
 - Tests remis en phase avec les 15 pages actuelles et les macros de journalisation
   ESPHome. Aucun blocage arbitraire sur le numéro de version ESPHome n’est ajouté.
+- **Affichage :** emploi de `draw_pixels_internal()` à partir de l’API 2026.11,
+  sans l’ancien appel déprécié. La copie rapide RGB565/BGR565 reste couverte
+  par les tests ; le chemin de l’ancienne API est conservé. Un rectangle de
+  clipping actif utilise le traitement pixel par pixel de l’API récente.
 
 ## Fonctions rassemblées
 
