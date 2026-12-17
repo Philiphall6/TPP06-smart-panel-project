@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "date": "2026-11-24",
+  "purpose": "Native HA prerequisites, not HA compatibility certification",
+  "ha_dashboard_rendered": false,
+  "production_changes": false,
+  "netsurf": {
+    "tested_platform": "PC Linux x86_64, framebuffer RAM 320x424x16",
+    "package": "netsurf-fb 3.11-1build5",
+    "javascript_passed": ["json", "date_clock"],
+    "javascript_failed": [
+      "classes", "arrow_functions", "optional_chaining", "nullish_coalescing",
+      "bigint", "async_syntax", "promise", "map", "set"
+    ],
+    "browser_failed": [
+      "custom_elements", "shadow_dom", "fetch", "mutation_observer_registration",
+      "local_storage", "es_modules_executed"
+    ],
+    "symbol_present_but_not_proven_operational": ["WebSocket", "requestAnimationFrame"],
+    "module_requested": true,
+    "separately_inspected_source_commit": "170d89462442c286f80c0604f30e4c7f2a801265"
+  },
+  "quickjs": {
+    "version": "2026-06-04",
+    "source_archive_sha256": "b376e839b322978313d929fd20663b11ba58b75df5a46c126dd19ea2fa70ad2a",
+    "arm_toolchain": "armv5-eabi--uclibc--stable-2018.02-2, GCC 6.4.0",
+    "arm_binary_sha256": "86cc31c23fc439072a43f89373647251a224d5110149d0469b1b834d73467e41",
+    "arm_binary_size_bytes": 661224,
+    "arm_elf": "ELF32 ARMv5TEJ EABI5 soft-float, static",
+    "target": {
+      "cpu": "ARM926EJ-S",
+      "kernel": "Linux 4.4.192V2.4",
+      "memtotal_kib": 97872,
+      "screen_pixels": [320, 480]
+    },
+    "target_smoke_test": {
+      "exit_code": 0,
+      "elapsed_ms": 20,
+      "engine_allocated_bytes": 155496,
+      "peak_rss_kib": 856,
+      "javascript_tests_passed": 11,
+      "module_with_top_level_await": true,
+      "ha_dashboard_rendered": false,
+      "esphome_process_unchanged": true
+    },
+    "browser_bindings_included": false,
+    "host_safety_tests_passed": [
+      "modern_javascript_without_browser_bindings", "syntax_error", "cpu_limit",
+      "heap_limit", "input_size_limit", "allocator_asan_ubsan"
+    ],
+    "limits": {
+      "engine_requested_bytes_with_headers": 12582912,
+      "process_address_space_bytes": 33554432,
+      "cpu_seconds": 6,
+      "javascript_interrupt_ms": 5000,
+      "script_max_bytes": 1048576
+    },
+    "not_measured": [
+      "HA dashboard memory", "HA dashboard rendering", "touch latency",
+      "browser DOM integration", "HTML/CSS layout compatibility"
+    ]
+  }
+}

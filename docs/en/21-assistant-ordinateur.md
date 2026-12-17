@@ -1,8 +1,73 @@
-# Desktop assistant — 0.1.0-rc3
+# Desktop assistant — 0.2.0-dev
 
 Experimental setup and maintenance for the known TPP06 / AK3761E variant,
 Linux `4.4.192V2.4`. Simulated tests and Mint GUI checks are not validation of
 the complete workflow on a new panel or real Windows hardware.
+
+## Update an already installed Linux relay service
+
+**ESPHome OTA does not update the Linux daemon.** In **5. Local relays**, use
+**Update the installed Linux service**, then **Check the Linux service update**,
+and finally **Reboot after the Linux service update**, with a fresh on-site
+confirmation. Do not use the first-migration workflow for an existing service.
+This operation only replaces the V2 daemon and its commissioning digest. UI,
+personal YAML, Wi-Fi/SSH services and preferences remain unchanged.
+
+Requirements: an available commissioned `switch3` V2 service, active ESPHome
+client (`backend: linux_service`, `control_enabled: true`), recognized boot
+scripts, stable power, on-site UART recovery, no concurrent OTA. Unknown scripts,
+pending updates, unavailable services and insufficient space fail closed.
+This does not qualify different physical button mappings or direct backends.
+
+Get `tpp06-relay-service`, `SHA256SUMS.txt` and `build.json` from a successful
+[ESPHome compatibility workflow](https://github.com/Philiphall6/TPP06-smart-panel-project/actions/workflows/compatibility.yml),
+artifact `TPP06-relay-service-<commit>`. Use the assistant from the same qualified
+commit. These temporary Actions artifacts may require GitHub sign-in.
+**This is NOT the ESPHome `program` file; never upload the daemon by OTA.**
+Hashes check integrity, not authorship; ELF contracts are not signatures.
+
+The update saves originals on the PC and panel, checks contracts and runs the
+candidate's read-only Linux preflight before changing active files. A boot
+interlock guards replacement; commit happens last, with an 8 MiB reserve.
+The old daemon continues in memory until a separate Linux reboot. Keep the new
+`operation.json`. No OTA or soft restart between installation and verification.
+Connected loads may change state on reboot. After reboot, `service_actif_verifie`
+checks running hashes and V2 availability, not electrical operation. Test the
+buttons physically; qualify offline behavior separately with recovery available.
+
+After interruption, inspect only: never delete a lock, replay installation or
+reboot an incomplete set. A power loss may leave boot in maintenance. This new
+update transaction has simulated interruption tests, not completed hardware
+qualification or a certified automatic rollback.
+
+### Manual command-line equivalent
+
+Use the assistant environment's Python, from the package root. The private
+backup parent must already exist, and authenticated ADB must already be enabled.
+Replace the documentation IP and paths. The root password is prompted securely,
+not passed as an argument or saved. `--adb` can select an explicit adb.exe path.
+
+```sh
+python tools/tpp06_relay_update.py install --host 192.0.2.10 --backup-dir /private/backups --service /path/tpp06-relay-service --confirm-on-site
+python tools/tpp06_relay_update.py status --host 192.0.2.10 --journal /private/backups/tpp06-operation-XXX/operation.json
+```
+
+Only after a successful check and renewed on-site confirmation:
+
+```sh
+python tools/tpp06_relay_update.py reboot --host 192.0.2.10 --journal /private/backups/tpp06-operation-XXX/operation.json --confirm-on-site
+```
+
+After reconnection repeat `status`, never `reboot`. GUI and CLI share the same
+transaction code. For maintainers with a full source checkout and the `zig-cxx`
+wrapper prepared by this project's host component:
+
+```sh
+python tools/build_relay_service.py --cxx /path/.esphome/tpp06-armv5-zig/zig-cxx --output-dir /existing/empty-directory
+```
+
+The static ARMv5 daemon and preflight contract are checked without execution.
+`build.json` records the source commit and whether the working tree was modified.
 
 ## Start on your computer
 
@@ -89,6 +154,73 @@ matching identity and 120 continuous seconds of API/process stability within fiv
 minutes. This does not validate touch, relays, sound, offline use or a power cycle.
 Each device-changing action requires its own explicit confirmation; do not run OTA
 or other maintenance concurrently. No destructive Tuya cleanup is performed.
+
+## Experimental independent-relay workflow
+
+**Hardware blocker observed on 25 November 2026:** the candidates built with the
+uClibc toolchain used for the first trial return `ENOSYS` for file metadata checks
+on the real kernel. The previous direct ESPHome program has been restored. Do not
+reuse those candidates for handover or OTA; an on-device, no-GPIO execution check
+is needed before another trial. Development sources now require this check for
+both candidates and default to musl builds. Both diagnostics passed on the panel.
+Following fresh on-site confirmation, a new transaction using the private SSH
+maintenance transport and one reboot started the independent service: `Ready`,
+with the client and API verified. Physical-button and offline/UI-stop tests remain;
+this does not qualify the public assistant's ADB workflow. See the
+[trial report](../fr/25-migration-relais-linux.md).
+
+Development sources include **5. Local relays**, with **Prepare independent
+relays**, separate from first installation and only for a panel already running
+ESPHome alone. It backs up the
+current program, launcher, policies and preferences, then stages candidates as
+non-executable files in a separate operation directory. ARMv5 ELF and copy hashes
+are checked. No driver is replaced, service started, relay operated or reboot sent.
+
+On minimal Linux without `stat`/`sha256sum`, the separate **Prepare relay file-check
+tools** action first prepares a private copy of the pinned BusyBox (`nandtool`
+in the tools folder, installed with the required basename `busybox`). A full
+read-back must match the pinned SHA-256 on the PC before execution. System tools
+are not replaced; only read-only applets are called. This prerequisite does not
+activate independent relays. It has been verified on the panel using the private
+SSH maintenance transport; this does not qualify the public assistant's ADB
+transfer. Do not replay it after an interruption.
+
+The selected personal YAML stays in the private PC folder. Separately back up
+`secrets.yaml` and included files. Do not run OTA or change settings during this
+live copy; matching hashes do not certify a coherent snapshot. **Check relay
+preparation** is read-only, including after interruption: it never repeats a
+transfer, removes the maintenance lock or changes the journal.
+
+The following separate actions are now connected to the desktop interface,
+**experimental and not yet validated on the panel**:
+
+1. **Install relay handover** takes the preparation's `operation.json` and a fresh
+   on-site/UART confirmation. It rechecks the same boot, client/service contracts,
+   backups and 8 MiB reserve. Before replacing any active file, it checks the
+   diagnostic ELF capability and runs both trusted candidates in **no-GPIO
+   preflight mode**, before ESPHome initialization. Any failure stops the handover;
+   older candidates without this mode must be rebuilt. It reuses staged files, retains backups and replaces
+   active/startup files without starting the service or rebooting here. Keep the
+   **new handover record**.
+2. **Check relay handover** reads that new record, file hashes, markers and identity,
+   including after interruption. It does not resume transfers, remove locks or
+   reboot. It distinguishes incomplete files, a separate reboot still needed,
+   an uncertain reboot request and a changed Linux boot.
+3. **Reboot for independent relays** requires a new explicit confirmation. Incomplete
+   files, an outstanding maintenance lock or a previously recorded request block
+   reboot. The intent is recorded on the PC and then claimed exclusively on the
+   panel, so another assistant with an old record cannot repeat it. Lost replies
+   are never automatically replayed.
+
+Do not run OTA or an ESPHome soft reboot between these steps. An interruption may
+leave the next boot in maintenance mode: do not remove markers or repeat the
+installation. A Linux reboot interrupts networking and may change load states.
+After boot, matching file hashes do not qualify the physical system: check the
+service, UI, all three buttons and HA entities on site, then arrange offline/UI-down
+tests explicitly. A compiled backend contract does not validate entity IDs or
+hardware behaviour. No new workflow action has been run on the panel during
+development. Private candidate binaries and personal YAML are not in public packages.
+See the [migration preparation notes](../fr/25-migration-relais-linux.md) (French).
 
 See the [detailed French guide](../fr/21-assistant-ordinateur.md) for pinned tool
 hashes, acquisition limitations and operation-specific recovery details.

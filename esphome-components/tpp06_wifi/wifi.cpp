@@ -55,6 +55,59 @@ static bool write_private(const char *name, const std::string &content) {
   if (!ok) unlink(temporary.c_str());
   return ok;
 }
+static bool fresh_lease(std::string value) {
+  if (value.empty() || value.back() != '\n') return false;
+  value.pop_back();
+  if (value.empty() || value.size() > 10 || value.find_first_not_of("0123456789") != std::string::npos)
+    return false;
+  timespec now{};
+  if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) return false;
+  const long long lease = std::strtoll(value.c_str(), nullptr, 10);
+  return lease <= now.tv_sec && now.tv_sec - lease <= 25;
+}
+void WifiEditor::setup() { boot_power_pending_ = true; }
+void WifiEditor::loop() {
+  // A soft ESPHome restart also defaults to ON. Wait for a live Linux helper;
+  // old helpers never receive a command, and we never repeatedly request OFF.
+  timespec now{};
+  if (!boot_power_pending_ || clock_gettime(CLOCK_MONOTONIC, &now) != 0 ||
+      static_cast<unsigned long>(now.tv_sec) == power_poll_at_) return;
+  power_poll_at_ = now.tv_sec;
+  if (!power_available()) return;
+  if (power_state() == 1 || request_power(true)) boot_power_pending_ = false;
+}
+bool WifiEditor::power_available() const {
+  return fresh_lease(read_private("power-ready")) &&
+         access((DIR + "power-request").c_str(), F_OK) != 0;
+}
+int WifiEditor::power_state() const {
+  const std::string status = read_private("power-status");
+  const auto split = status.find('\n');
+  if (split == std::string::npos || !fresh_lease(status.substr(0, split + 1))) return -1;
+  const auto end = status.find('\n', split + 1);
+  if (end == std::string::npos) return -1;
+  const auto state = status.substr(split + 1, end - split - 1);
+  return state == "on" ? 1 : state == "off" ? 0 : -1;
+}
+bool WifiEditor::request_power(bool enabled) {
+  if (!power_available()) return false;
+  timespec now{};
+  if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) return false;
+  bool ok = write_private("power-request", std::string(enabled ? "on\n" : "off\n") +
+      std::to_string(now.tv_sec) + "-" + std::to_string(now.tv_nsec) + "\n");
+  if (ok) boot_power_pending_ = false;
+  return ok;
+}
+std::string WifiEditor::power_status_text() const {
+  if (!fresh_lease(read_private("power-ready"))) return "Commande Linux indisponible / occupee";
+  if (access((DIR + "power-request").c_str(), F_OK) == 0) return "Demande en cours (jusqu'a 10 s)...";
+  const auto status = read_private("power-status");
+  if (status.find("\nrefused\n") != std::string::npos) return "Demande refusee : essai Wi-Fi ou OTA en cours";
+  if (status.find("\nfailed\n") != std::string::npos) return "Commande echouee. Reessayez ON ou redemarrez.";
+  int state = power_state();
+  return state == 1 ? "Wi-Fi ON (connexion selon le reseau)" :
+         state == 0 ? "Wi-Fi OFF - commandes locales disponibles" : "Etat inconnu. Vous pouvez demander ON.";
+}
 bool WifiEditor::available() const {
   std::string ready = read_private("ready");
   if (ready.empty() || ready.back() != '\n') return false;

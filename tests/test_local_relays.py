@@ -40,6 +40,7 @@ PROGRAM = r'''
 #include <sys/file.h>
 #include <sys/ioctl.h>
 #include <sys/utsname.h>
+#include <sys/syscall.h>
 #include "local_relays.h"
 #include "esphome/components/text_sensor/text_sensor.h"
 using namespace esphome::tpp06_local_relays;
@@ -51,36 +52,59 @@ static std::deque<Event> events;
 static std::array<bool, 3> held{};
 static uint32_t now = 0;
 static int writes = 0, led_writes = 0, next_fd = 100;
-static bool stock = false, stock_iter = false, bad_kernel = false, bad_keys = false;
+static bool stock = false, stock_iter = false, bad_kernel = false, bad_keys = false, bad_machine = false;
 static std::string process_command = "voice_control_ak3760e";
 static bool short_write = false, wrong_readback = false, short_event = false, lock_busy = false;
 static bool lock_read_only = false;
+static int proc_read_error = 0, proc_open_error = 0, proc_dir_error = 0;
+static int proc_read_interrupts = 0;
+static int proc_opendir_error = 0, proc_syscall_error = 0;
 static bool mute_value = false, mute_supported = true;
 namespace esphome { uint32_t millis() { return now; } }
 
 extern "C" int __wrap_uname(struct utsname *u) {
   std::memset(u, 0, sizeof(*u));
   std::strcpy(u->release, bad_kernel ? "unknown" : "4.4.192V2.4");
-  std::strcpy(u->machine, "armv5tejl"); return 0;
+  std::strcpy(u->machine, bad_machine ? "aarch64" : "armv5tejl"); return 0;
 }
 extern "C" DIR *__wrap_opendir(const char *p) {
-  assert(std::string(p) == "/proc"); stock_iter = false; return reinterpret_cast<DIR*>(1);
+  assert(std::string(p) == "/proc"); stock_iter = false;
+  if (proc_opendir_error) { errno=proc_opendir_error; return nullptr; }
+  return reinterpret_cast<DIR*>(1);
+}
+extern "C" long __wrap_syscall(long number, ...) {
+  assert(number==SYS_getdents64);
+  va_list ap;va_start(ap,number);
+  assert(va_arg(ap,int)==82);
+  auto *buffer=va_arg(ap,char*);const size_t capacity=va_arg(ap,size_t);va_end(ap);
+  if(proc_syscall_error) {errno=proc_syscall_error;return -1;}
+  if(!stock || stock_iter) return 0;
+  assert(capacity>=24);std::memset(buffer,0,24);
+  const uint16_t length=24;std::memcpy(buffer+16,&length,2);
+  std::memcpy(buffer+19,"123",4);stock_iter=true;return 24;
 }
 extern "C" struct dirent *__wrap_readdir(DIR *) {
   static struct dirent entry{};
+  if (proc_dir_error) { errno = proc_dir_error; return nullptr; }
   if (!stock || stock_iter) return nullptr;
   stock_iter = true; std::strcpy(entry.d_name, "123"); return &entry;
 }
 extern "C" int __wrap_closedir(DIR *) { return 0; }
 extern "C" int __wrap_open(const char *p, int flags, ...) {
   std::string path(p);
+  if (path == "/proc") {
+    assert((flags & O_ACCMODE)==O_RDONLY && (flags & O_DIRECTORY));stock_iter=false;return 82;
+  }
   if (path == "/dev/input/event0") { assert((flags & O_ACCMODE) == O_RDONLY); return 80; }
   assert(path != "/run/tpp06-local-relays.lock"); // Stock /run is read-only squashfs.
   if (path == "/var/run/tpp06-local-relays.lock") {
     if (lock_read_only) { errno = EROFS; return -1; }
     return 81;
   }
-  if (path == "/proc/123/cmdline") fs[path] = process_command;
+  if (path == "/proc/123/cmdline") {
+    if (proc_open_error) { errno = proc_open_error; return -1; }
+    fs[path] = process_command;
+  }
   if (!fs.count(path)) { errno = ENOENT; return -1; }
   if ((flags & O_ACCMODE) == O_WRONLY) {
     assert((path.find("/sys/class/gpio/KC_CTL") == 0 && path.substr(path.size()-6) == "/value") ||
@@ -101,6 +125,10 @@ extern "C" ssize_t __wrap_read(int fd, void *buf, size_t count) {
     std::memcpy(buf, &events.front(), 16); events.pop_front(); return 16;
   }
   assert(files.count(fd)); auto &f = files[fd]; auto &data = fs[f.path];
+  if (f.path == "/proc/123/cmdline") {
+    if (proc_read_interrupts > 0) { --proc_read_interrupts; errno = EINTR; return -1; }
+    if (proc_read_error) { errno = proc_read_error; return -1; }
+  }
   size_t size = std::min(count, data.size() - f.offset);
   std::memcpy(buf, data.data() + f.offset, size); f.offset += size; return size;
 }
@@ -138,9 +166,22 @@ extern "C" int __wrap_ioctl(int fd, unsigned long request, ...) {
 static std::string value_path(int i) { return "/sys/class/gpio/KC_CTL" + std::to_string(i+1) + "/value"; }
 static void reset() {
   fs.clear(); files.clear(); events.clear(); held = {}; now = 0; writes = led_writes = 0;
-  stock = bad_kernel = bad_keys = short_write = wrong_readback = short_event = lock_busy = false;
+  stock = bad_kernel = bad_machine = bad_keys = short_write = wrong_readback = short_event = lock_busy = false;
+  proc_read_error = proc_open_error = proc_dir_error = proc_read_interrupts = 0;
+  proc_opendir_error = proc_syscall_error = 0;
   process_command = "voice_control_ak3760e";
+  const std::string controller = "/proc/device-tree/soc/gpio@20170000";
+  fs[controller+"/compatible"]="anyka,ak37e-gpio";
+  fs[controller+"/status"]="okay";
+  fs[controller+"/phandle"]=std::string("\0\0\0\6",4);
+  fs[controller+"/#gpio-cells"]=std::string("\0\0\0\2",4);
+  fs["/proc/device-tree/gpiokeys/compatible"]="anyka,ak37e-gpiokeys";
+  fs["/proc/device-tree/gpiokeys/status"]="okay";
   for (int i=0; i<3; ++i) {
+    const std::string key = "/proc/device-tree/gpiokeys/key_f"+std::to_string(i+1);
+    std::string key_gpio(12,'\0'); key_gpio[3]=6; key_gpio[7]=62+i; key_gpio[11]=1;
+    fs[key+"/gpios"]=key_gpio;
+    std::string code(4,'\0'); code[3]=KEY_F1+i; fs[key+"/linux,code"]=code;
     std::string base = "/proc/device-tree/gpio_export/kc_ctl" + std::to_string(i+1);
     std::string gpio(12, '\0'); gpio[3] = 6; gpio[7] = 65+i; fs[base+"/gpios"] = gpio;
     fs[base+"/gpio-export,name"] = "KC_CTL" + std::to_string(i+1) + '\0';
@@ -163,6 +204,91 @@ struct Fixture {
   void event(int code, int value) { events.push_back({0,0,EV_KEY,uint16_t(code),value}); hub.loop(); }
 };
 int main() {
+  // ENOSYS in libc must not disable verified local controls. The fallback
+  // still detects the real stock controller, and refuses unreadable /proc.
+  for (int failure : {ENOSYS, EACCES}) {
+    reset();proc_opendir_error=failure;
+    Fixture f;f.hub.setup();
+    assert(f.hub.control_available()==(failure==ENOSYS));
+    f.event(KEY_F1,1);assert(writes==(failure==ENOSYS?1:0));
+  }
+  reset();proc_opendir_error=ENOSYS;stock=true;
+  { Fixture f;f.hub.setup();assert(!f.hub.control_available() && writes==0); }
+  reset();proc_opendir_error=ENOSYS;proc_syscall_error=EIO;
+  { Fixture f;f.hub.setup();assert(!f.hub.control_available() && writes==0);
+    proc_syscall_error=0;now=1000;f.hub.loop();assert(f.hub.control_available());
+    f.event(KEY_F1,1);assert(writes==1); }
+  // A different kernel release alone is not evidence of incompatibility.
+  reset(); bad_kernel=true;
+  { Fixture f; f.hub.setup(); assert(f.hub.control_available());
+    f.event(KEY_F1,1); assert(writes==1); }
+  for (const auto &path : {"/proc/device-tree/gpiokeys/key_f1/gpios",
+                          "/proc/device-tree/gpiokeys/key_f2/linux,code",
+                          "/proc/device-tree/soc/gpio@20170000/phandle"}) {
+    reset(); fs[path].back() ^= 1;
+    Fixture f; f.hub.setup(); assert(f.hub.faulted() && writes==0);
+    assert(std::string(f.hub.diagnostic()) != "Ready");
+    f.hub.setup(); assert(f.hub.faulted() && writes==0);
+  }
+  // Linux 4.4 returns ESRCH when a process exits after cmdline was opened.
+  // This is not a Tuya controller; local buttons must continue without HA.
+  for (int error : {ESRCH, ENOENT}) {
+    reset(); stock=true; process_command="unrelated"; proc_read_error=error;
+    Fixture f; f.hub.setup(); assert(f.hub.control_available());
+    now=1000; f.hub.loop(); assert(f.hub.control_available());
+    f.event(KEY_F1,1); assert(writes==1);
+    proc_read_error=0; proc_open_error=error;
+    f.event(KEY_F2,1); assert(writes==2);
+  }
+  reset(); stock=true; process_command="unrelated"; proc_read_interrupts=1;
+  { Fixture f; f.hub.setup(); assert(f.hub.control_available());
+    proc_read_interrupts=1; f.event(KEY_F1,1); assert(writes==1); }
+  // An unverifiable process table pauses writes, not the whole application.
+  // Recovery is local, never requires HA, and never replays pending presses.
+  for (int failure=0; failure<4; ++failure) {
+    reset(); stock=true; process_command="unrelated";
+    Fixture f; f.hub.setup();
+    if (failure==0) proc_read_error=EACCES;
+    if (failure==1) proc_open_error=EACCES;
+    if (failure==2) proc_dir_error=EIO;
+    if (failure==3) proc_read_interrupts=100;
+    now=1000; f.hub.loop(); assert(!f.hub.control_available() && f.hub.warning);
+    f.relay[0].turn_on(); f.event(KEY_F1,1); held[0]=true;
+    now=2000; f.hub.loop(); assert(writes==0 && !f.hub.control_available());
+    proc_read_error=proc_open_error=proc_dir_error=proc_read_interrupts=0;
+    now=3000; f.hub.loop(); assert(f.hub.control_available() && !f.hub.warning && writes==0);
+    f.event(KEY_F1,1); assert(writes==0); // held at recovery, not a new press
+    held[0]=false; f.event(KEY_F1,0); f.event(KEY_F1,1); assert(writes==1);
+    f.event(KEY_F2,1); f.event(KEY_F3,1); assert(writes==3);
+  }
+  reset(); stock=true; process_command="unrelated"; proc_read_error=ENOMEM;
+  { Fixture f; f.hub.setup(); assert(!f.hub.control_available() && writes==0);
+    proc_read_error=0; now=1000; f.hub.loop();
+    assert(f.hub.control_available() && writes==0);
+    f.event(KEY_F1,1); assert(writes==1); }
+  reset(); stock=true; process_command="unrelated";
+  { Fixture f; f.hub.setup(); proc_read_error=EIO;
+    f.relay[0].turn_on(); assert(!f.hub.control_available() && writes==0);
+    for (int i=0;i<70;++i) events.push_back({0,0,EV_KEY,KEY_F1,i%2});
+    proc_read_error=0; now=1000; f.hub.loop(); assert(!f.hub.control_available());
+    now=2000; f.hub.loop(); assert(!f.hub.control_available());
+    now=3000; f.hub.loop(); assert(f.hub.control_available() && writes==0);
+    f.event(KEY_F1,1); assert(writes==1); }
+  reset(); stock=true; process_command="unrelated";
+  { Fixture f; f.hub.setup(); proc_read_error=EIO; now=1000; f.hub.loop();
+    proc_read_error=0; process_command="voice_control_ak3760e";
+    now=2000; f.hub.loop(); stock=false;
+    now=3000; f.hub.loop(); f.event(KEY_F1,1);
+    assert(!f.hub.control_available() && writes==0); } // real conflict stays locked
+  reset(); stock=true; process_command="unrelated";
+  { Fixture f(true,500); f.hub.setup(); f.relay[0].turn_on();
+    proc_read_error=EIO; now=500; f.hub.loop(); assert(writes==1 && !f.hub.control_available());
+    proc_read_error=0; now=1000; f.hub.loop();
+    assert(writes==2 && !f.relay[0].state); } // expired pulse ends once safe
+  reset(); stock=true; process_command="unrelated"; proc_read_error=EIO;
+  { Fixture f(false); f.hub.setup(); proc_read_error=0; now=1000; f.hub.loop();
+    f.event(KEY_F1,1); f.relay[0].turn_on();
+    assert(!f.hub.control_available() && f.hub.warning && writes==0 && led_writes==0); }
   reset();
   { stock = true;
     const char diagnostic[] = "sh\0-c\0pidof voice_control_ak3760e; ps | grep tuya_monitor.sh";
@@ -221,7 +347,7 @@ int main() {
     f.relay[0].turn_on(); assert(writes==1 && !f.hub.warning); }
   for (int failure=0; failure<7; ++failure) {
     reset();
-    if (failure==0) bad_kernel=true;
+    if (failure==0) bad_machine=true;
     if (failure==1) bad_keys=true;
     if (failure==2) fs[value_path(0)]="invalid";
     if (failure==3) stock=true;
@@ -295,9 +421,10 @@ class LocalRelayNativeTests(unittest.TestCase):
             driver = ROOT/"esphome-components/tpp06_local_relays"
             binary = base/"test"
             command = ["g++", "-std=c++17", "-DUSE_HOST", "-DUSE_TPP06_MUTE_INPUT", "-I"+str(base), "-I"+str(driver),
-                       str(base/"test.cpp"), str(driver/"local_relays.cpp"), "-o", str(binary)]
+                       str(base/"test.cpp"), str(driver/"local_relays.cpp"),
+                       str(driver/"relay_engine.cpp"), str(driver/"service_client.cpp"), "-o", str(binary)]
             command += ["-Wl,--wrap="+name for name in (
-                "uname", "opendir", "readdir", "closedir", "open", "close", "flock", "read", "write", "ioctl")]
+                "uname", "opendir", "readdir", "closedir", "open", "close", "flock", "read", "write", "ioctl", "syscall")]
             result = subprocess.run(command, capture_output=True, text=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run([str(binary)], capture_output=True, text=True, timeout=5)
@@ -341,6 +468,64 @@ class LocalRelayConfigTests(unittest.TestCase):
     def test_duplicate_channel_rejected(self):
         self.config["switch"][1]["channel"] = 1
         self.assertTrue(validate_config(self.config, {}).errors)
+
+    def test_linux_service_is_explicit_and_preserves_observation_default(self):
+        self.config["tpp06_local_relays"]["backend"] = "linux_service"
+        result = validate_config(self.config, {})
+        self.assertFalse(result.errors, str(result.errors))
+        self.assertFalse(result["tpp06_local_relays"]["control_enabled"])
+        CORE.config = result
+        from esphome.__main__ import generate_cpp_contents
+        generate_cpp_contents(result)
+        self.assertIn("set_service_backend(true)", CORE.cpp_main_section)
+
+    def test_linux_service_candidate_package_keeps_ids_and_diagnostics(self):
+        self.config.pop("tpp06_local_relays")
+        self.config.pop("switch")
+        self.config["packages"] = {"service": yaml_util.load_yaml(
+            ROOT/"esphome/packages/relay-service-client-experimental.yaml")}
+        result = validate_config(self.config, {})
+        self.assertFalse(result.errors, str(result.errors))
+        self.assertEqual(result["tpp06_local_relays"]["backend"], "linux_service")
+        self.assertFalse(result["tpp06_local_relays"]["control_enabled"])
+        self.assertEqual([str(s["id"]) for s in result["switch"]],
+                         ["local_relay_1", "local_relay_2", "local_relay_3"])
+        self.assertEqual(str(result["binary_sensor"][0]["id"]), "local_relay_control_available")
+        self.assertEqual(str(result["text_sensor"][0]["id"]), "local_relay_diagnostic")
+
+    def test_linux_service_rejects_unimplemented_hardware_options(self):
+        self.config["tpp06_local_relays"]["backend"] = "linux_service"
+        for key, value, default in (("key_map", [3, 2, 1], [1, 2, 3]),
+                                    ("indicator_mode", "off", "follow_relay"),
+                                    ("input_device", "/dev/input/event9", "/dev/input/event0")):
+            with self.subTest(key=key):
+                self.config["tpp06_local_relays"][key] = value
+                self.assertTrue(validate_config(self.config, {}).errors)
+                self.config["tpp06_local_relays"][key] = default
+        self.config["switch"][0]["pulse_duration"] = "500ms"
+        self.assertTrue(validate_config(self.config, {}).errors)
+
+    def test_availability_sensor_generates_separate_entity(self):
+        self.config["binary_sensor"] = [{"platform": "tpp06_local_relays", "name": "Commande disponible"}]
+        result = validate_config(self.config, {})
+        self.assertFalse(result.errors, str(result.errors))
+        CORE.config = result
+        from esphome.__main__ import generate_cpp_contents
+        generate_cpp_contents(result)
+        self.assertIn("set_available_sensor(", CORE.cpp_main_section)
+
+    def test_diagnostic_sensor_is_separate_from_mute(self):
+        self.config["text_sensor"] = [
+            {"platform": "tpp06_local_relays", "name": "Diagnostic relais", "type": "diagnostic"},
+            {"platform": "tpp06_local_relays", "name": "Mute", "type": "mute"},
+        ]
+        result = validate_config(self.config, {})
+        self.assertFalse(result.errors, str(result.errors))
+        CORE.config = result
+        from esphome.__main__ import generate_cpp_contents
+        generate_cpp_contents(result)
+        self.assertIn("set_diagnostic_sensor(", CORE.cpp_main_section)
+        self.assertIn("set_mute_sensor(", CORE.cpp_main_section)
 
     def test_invalid_key_mapping_rejected(self):
         self.config["tpp06_local_relays"]["key_map"] = [1, 1, 3]

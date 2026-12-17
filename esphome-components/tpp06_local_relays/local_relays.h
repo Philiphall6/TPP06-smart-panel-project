@@ -1,15 +1,13 @@
 #pragma once
 #ifdef USE_HOST
-#include <cstdint>
-#include <string>
+#include "relay_engine.h"
+#include "service_client.h"
 #include "esphome/core/component.h"
 #include "esphome/components/switch/switch.h"
-
 namespace esphome::text_sensor { class TextSensor; }
-
+namespace esphome::binary_sensor { class BinarySensor; }
 namespace esphome::tpp06_local_relays {
 class LocalRelays;
-
 class RelaySwitch : public switch_::Switch {
  public:
   void set_parent(LocalRelays *parent, uint8_t channel) { parent_ = parent; channel_ = channel; }
@@ -18,54 +16,46 @@ class RelaySwitch : public switch_::Switch {
   LocalRelays *parent_{nullptr};
   uint8_t channel_{0};
 };
-
-// Fixed TPP06 hardware profile. No network, HA services, preference restore,
-// shell commands, GPIO export, direction changes or buzzer writes.
-class LocalRelays : public Component {
+// Existing direct-mode YAML is unchanged. The Linux service uses RelayEngine
+// without this ESPHome adapter, with exactly the same exclusive hardware lock.
+class LocalRelays : public Component, public RelayEngine, protected RelayServiceClient {
  public:
   void setup() override;
   void loop() override;
   void on_shutdown() override;
   void dump_config() override;
+  void set_build_contract(const char *contract) { build_contract_ = contract; }
+  void set_service_backend(bool enabled) { if (!adapter_started_) service_backend_ = enabled; }
+  bool command(uint8_t channel, bool state);
+  bool control_available() const {
+    return service_backend_ ? (adapter_ready_ && enabled_ && service_available()) : RelayEngine::control_available();
+  }
+  const char *diagnostic() const {
+    return service_backend_ ? service_diagnostic() : RelayEngine::diagnostic();
+  }
   float get_setup_priority() const override { return setup_priority::HARDWARE; }
-  void set_control_enabled(bool enabled) { enabled_ = enabled; }
-  void set_input_device(const std::string &path) { input_device_ = path; }
-  void set_indicators_follow_relay(bool follow) { indicators_follow_ = follow; }
   void set_mute_sensor(text_sensor::TextSensor *sensor) { mute_sensor_ = sensor; }
-  void set_key_channel(uint8_t key, uint8_t channel) { if (key < 3 && channel < 3) key_channel_[key] = channel; }
-  void set_pulse_duration(uint8_t channel, uint32_t ms) { if (channel < 3) pulse_ms_[channel] = ms; }
+  void set_diagnostic_sensor(text_sensor::TextSensor *sensor) { diagnostic_sensor_ = sensor; }
+  void set_available_sensor(binary_sensor::BinarySensor *sensor) { available_sensor_ = sensor; }
   void set_relay(uint8_t channel, RelaySwitch *relay) {
     if (channel < 3) { relays_[channel] = relay; relay->set_parent(this, channel); }
   }
-  bool command(uint8_t channel, bool value);
-  bool control_available() const { return ready_ && enabled_ && !faulted_; }
-
  protected:
-  bool profile_valid_();
-  bool stock_present_();
-  bool read_channel_(uint8_t channel, bool &value);
-  bool resync_keys_();
-  void resync_mute_();
-  void publish_mute_(const char *state);
-  void setup_indicators_();
-  void update_indicator_(uint8_t channel, bool relay_state);
-  void fault_(const char *message);
-  void event_(uint16_t type, uint16_t code, int32_t value);
-  void close_();
-  static std::string gpio_path_(uint8_t channel, const char *attribute);
+  uint32_t now_ms_() const override;
+  void on_relay_(uint8_t channel, bool state) override;
+  void on_mute_(const char *state) override;
+  void on_diagnostic_(const char *state, bool warning) override;
+  void on_service_snapshot_(const tpp06_service::Reply &reply) override;
+  void on_service_diagnostic_(const char *state, bool warning) override;
+  void publish_available_();
   RelaySwitch *relays_[3]{};
   text_sensor::TextSensor *mute_sensor_{nullptr};
-  uint8_t key_channel_[3]{0, 1, 2};
-  bool down_[3]{}, seen_press_[3]{};
-  uint32_t last_press_[3]{};
-  uint32_t pulse_ms_[3]{}, pulse_started_[3]{};
-  bool pulse_active_[3]{};
-  bool indicators_follow_{true}, indicator_available_[3]{}, indicator_written_[3]{}, indicator_state_[3]{};
-  int indicator_max_[3]{};
-  bool enabled_{false}, ready_{false}, faulted_{false}, dropped_{false};
-  uint32_t last_check_{0};
-  int input_fd_{-1}, lock_fd_{-1};
-  std::string input_device_{"/dev/input/event0"};
+  text_sensor::TextSensor *diagnostic_sensor_{nullptr};
+  binary_sensor::BinarySensor *available_sensor_{nullptr};
+  bool service_backend_{false}, adapter_started_{false}, adapter_ready_{false};
+  bool availability_published_{false}, last_availability_{false};
+  std::string last_diagnostic_;
+  const char *build_contract_{nullptr};
 };
 }  // namespace esphome::tpp06_local_relays
 #endif

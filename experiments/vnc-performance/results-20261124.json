@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-24",
+  "scope": "Isolated LVGL rendering into memory on the panel CPU; not end-to-end VNC latency",
+  "target": "ARM926EJ-S ARMv5TEJ, Linux 4.4, RGB565 320x480; VNC viewport 320x424",
+  "benchmark_sha256": "448513b419e147795890747793c856a857d628a2a39eadd2ad8125ab95c751ee",
+  "frames_per_case": 50,
+  "esphome_process_unchanged": true,
+  "physical_framebuffer_accessed": false,
+  "ota_sent": false,
+  "results": [
+    {"scenario": "small_tile", "mode": "baseline", "flushed_pixels": 6784000, "flushes": 200, "elapsed_us": 492935, "pixels_verified": true},
+    {"scenario": "small_tile", "mode": "candidate", "flushed_pixels": 51200, "flushes": 50, "elapsed_us": 268308, "pixels_verified": true},
+    {"scenario": "raw_one_pixel", "mode": "baseline", "flushed_pixels": 6784000, "flushes": 200, "elapsed_us": 560716, "pixels_verified": true},
+    {"scenario": "raw_one_pixel", "mode": "candidate", "flushed_pixels": 12800, "flushes": 50, "elapsed_us": 510668, "pixels_verified": true},
+    {"scenario": "duplicate_full", "mode": "baseline", "flushed_pixels": 6784000, "flushes": 200, "elapsed_us": 556378, "pixels_verified": true},
+    {"scenario": "duplicate_full", "mode": "candidate", "flushed_pixels": 0, "flushes": 0, "elapsed_us": 491668, "pixels_verified": true},
+    {"scenario": "full_change", "mode": "baseline", "flushed_pixels": 6784000, "flushes": 200, "elapsed_us": 865679, "pixels_verified": true},
+    {"scenario": "full_change", "mode": "candidate", "flushed_pixels": 6784000, "flushes": 200, "elapsed_us": 579204, "pixels_verified": true}
+  ],
+  "rfb_fixture": {
+    "normal_first_frame": "passed",
+    "black_first_frame": "passed",
+    "pointer_events_per_run": 17,
+    "connections_per_run": 3,
+    "frames_per_run": 2
+  },
+  "unit_and_config_tests": {"passed": 6, "failed": 0}
+}

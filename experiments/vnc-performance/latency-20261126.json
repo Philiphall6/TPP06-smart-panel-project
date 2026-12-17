@@ -1,0 +1,38 @@
+{
+  "scope": "PC x86_64 loopback RFB to real LVGL software flush; not panel or tactile latency",
+  "esphome": "2026.11.1",
+  "viewport": [320, 424],
+  "return_bar_height": 56,
+  "protocol": "60 numbered RGB565 frames; first full frame excluded from timing groups; 29 small rectangles then 30 full frames split into eight chunks spaced 3ms apart",
+  "baseline_runs": [
+    {
+      "small_updates": {"frames": 29, "median_ms": 48.77, "p95_ms": 49.09},
+      "fragmented_full_frames": {"frames": 30, "median_ms": 56.52, "p95_ms": 66.06},
+      "flush_calls": 66
+    },
+    {
+      "small_updates": {"frames": 29, "median_ms": 32.29, "p95_ms": 32.30},
+      "fragmented_full_frames": {"frames": 30, "median_ms": 54.39, "p95_ms": 56.58},
+      "flush_calls": 63
+    }
+  ],
+  "candidate_final": {
+    "small_updates": {"frames": 29, "median_ms": 24.68, "p95_ms": 24.82},
+    "fragmented_full_frames": {"frames": 30, "median_ms": 48.17, "p95_ms": 48.26},
+    "flush_calls": 62
+  },
+  "regression_tests_passed": 102,
+  "runtime_tests": {
+    "gestures_return_disconnect_timeout": "passed",
+    "first_black_frame": "passed",
+    "pointer_events_per_run": 17,
+    "loop_interval_restored": true
+  },
+  "limitations": [
+    "Small local sample; phase alignment of the main loop and LVGL refresh changes results",
+    "No physical touchscreen, framebuffer, real Wi-Fi or Chromium in this benchmark",
+    "Last remote pixel observed through LVGL flush, not atomic whole-frame presentation",
+    "Upstream VNC client unchanged: minimum request spacing still 50ms",
+    "Actual panel fluidity requires verification after OTA"
+  ]
+}

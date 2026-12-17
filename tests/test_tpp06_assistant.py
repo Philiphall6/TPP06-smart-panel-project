@@ -1,4 +1,5 @@
 """Assistant tests use synthetic archives and mocked devices, never real panels."""
+import ast
 import io
 import json
 import os
@@ -221,8 +222,17 @@ class GuiSourceTests(unittest.TestCase):
 
     def test_no_legacy_installation_called(self):
         source = Path(gui.__file__).read_text()
-        for forbidden in ("Commission(", ".restore(", ".install(", ".enable_adb(", "shell=True"):
+        for forbidden in ("Commission(", ".restore(", ".enable_adb(", "shell=True"):
             self.assertNotIn(forbidden, source)
+        # Journalled handoff and installed-service update are not the old
+        # direct installer. Keep the ban on every other install() receiver.
+        calls = [node for node in ast.walk(ast.parse(source))
+                 if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                 and node.func.attr == "install"]
+        self.assertEqual(len(calls), 2)
+        self.assertTrue(all(isinstance(call.func.value, ast.Name) for call in calls))
+        self.assertEqual({call.func.value.id for call in calls}, {"handoff", "update"})
+        self.assertIn("import tpp06_relay_update as update", source)
 
 
 if __name__ == "__main__":

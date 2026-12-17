@@ -1,0 +1,107 @@
+# Host-only runtime test. No real framebuffer, GPIO, touchscreen or HA.
+substitutions:
+  tpp06_vnc_host: "127.0.0.1"
+  tpp06_vnc_port: "25901"
+esphome:
+  on_boot:
+    - priority: -120
+      then:
+        - lambda: |-
+            // Intentionally no network connection at boot.
+            if (id(tpp06_web_view).is_open()) std::abort();
+interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          static int step = 0;
+          static const auto original_loop_interval = App.get_loop_interval();
+          static uint32_t since = millis();
+          static const uint32_t started = millis();
+          static bool pressed = false;
+          static int touch_x = 10, touch_y = 10;
+          static lv_indev_t *test_input = nullptr;
+          const auto now = millis();
+          auto *view = id(tpp06_web_view);
+          auto *client = id(tpp06_web_client);
+          auto *top = lv_display_get_layer_top(id(mobile_ui).get_disp());
+          auto check = [](bool ok) { if (!ok) { std::fprintf(stderr, "WEB_VIEW_RUNTIME_FAILED step=%d\n", step); std::abort(); } };
+          if (uint32_t(now - started) > 35000) { check(false); }
+          if (step == 0 && now - since > 600) {
+            check(!client->is_connected() && !view->is_open());
+            lv_obj_send_event(id(mobile_ha_logo), LV_EVENT_CLICKED, nullptr);
+            check(view->is_open());
+            check(App.get_loop_interval() <= 8);
+            step = 1; since = now;
+          } else if (step == 1 && client->is_connected() && now - since > 1000) {
+            auto *overlay = lv_obj_get_child(top, -1);
+            check(!lv_obj_has_flag(overlay, LV_OBJ_FLAG_HIDDEN));
+            auto *image = lv_obj_get_child(overlay, 0);
+            auto *dsc = static_cast<const lv_image_dsc_t *>(lv_image_get_src(image));
+            check(dsc->header.w == 320 && dsc->header.h == 424);
+            const bool black = std::getenv("TPP06_FIXTURE_BLACK_FIRST") != nullptr;
+            check(dsc->data[0] == 0 && dsc->data[1] == (black ? 0 : 0xf8));
+            check(lv_obj_is_hidden(lv_obj_get_child(overlay, 1))); // first black frame also hides Connecting
+            auto *back = lv_obj_get_child(overlay, 2);
+            lv_obj_update_layout(overlay);
+            check(lv_obj_get_y(back) == 424 && lv_obj_get_height(back) == ${tpp06_vnc_return_bar_height});
+            test_input = lv_indev_create();
+            lv_indev_set_type(test_input, LV_INDEV_TYPE_POINTER);
+            lv_indev_set_display(test_input, id(mobile_ui).get_disp());
+            lv_indev_set_read_cb(test_input, [](lv_indev_t *, lv_indev_data_t *data) {
+              data->point.x = touch_x; data->point.y = touch_y;
+              data->state = pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+            });
+            pressed = true;
+            step = 6; since = now;
+          } else if (step == 6 && now - since > 200) {
+            pressed = false;
+            step = 7; since = now;
+          } else if (step == 7 && now - since > 200) {
+            touch_x = 100; touch_y = 200; pressed = true;
+            step = 70; since = now;
+          } else if (step == 70 && now - since > 100) {
+            touch_y = 128; step = 71; since = now;
+          } else if (step == 71 && now - since > 100) {
+            pressed = false; step = 72; since = now;
+          } else if (step == 72 && now - since > 100) {
+            touch_y = 100; pressed = true; step = 73; since = now;
+          } else if (step == 73 && now - since > 100) {
+            touch_y = 172; step = 74; since = now;
+          } else if (step == 74 && now - since > 100) {
+            pressed = false; step = 75; since = now;
+          } else if (step == 75 && now - since > 100) {
+            touch_y = 100; pressed = true; step = 76; since = now;
+          } else if (step == 76 && now - since > 100) {
+            touch_x = 180; step = 77; since = now;
+          } else if (step == 77 && now - since > 100) {
+            pressed = false; step = 78; since = now;
+          } else if (step == 78 && now - since > 100) {
+            auto *back = lv_obj_get_child(lv_obj_get_child(top, -1), 2);
+            lv_obj_send_event(back, LV_EVENT_CLICKED, nullptr);
+            step = 2;
+          } else if (step == 2) {
+            check(!view->is_open() && !client->is_connected());
+            check(App.get_loop_interval() == original_loop_interval);
+            check(lv_obj_has_flag(lv_obj_get_child(top, -1), LV_OBJ_FLAG_HIDDEN));
+            lv_obj_send_event(id(mobile_ha_logo), LV_EVENT_CLICKED, nullptr);
+            step = 3; since = now;
+          } else if (step == 3 && !view->is_open()) {
+            check(App.get_loop_interval() == original_loop_interval);
+            // Second session deliberately closed by the fake server.
+            check(now - since < 10000);
+            lv_obj_send_event(id(mobile_ha_logo), LV_EVENT_CLICKED, nullptr);
+            step = 4; since = now;
+          } else if (step == 4 && now - since > 21000) {
+            // Third session never completes its handshake.
+            check(!view->is_open());
+            check(App.get_loop_interval() == original_loop_interval);
+            // An unreachable server never disables the local return button.
+            for (int i = 0; i < 100; ++i) {
+              view->open(); check(view->is_open());
+              view->close(); check(!view->is_open());
+              check(App.get_loop_interval() == original_loop_interval);
+            }
+            std::puts("WEB_VIEW_RUNTIME_PASSED");
+            std::puts("WEB_VIEW_GESTURES_PASSED");
+            std::exit(0);
+          }

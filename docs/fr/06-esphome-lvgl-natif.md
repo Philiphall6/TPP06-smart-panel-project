@@ -74,8 +74,11 @@ Deux modes sont proposés :
 
 Le TPP06 nécessite toujours une compilation croisée ARMv5, mais aucun serveur
 extérieur n'est requis. Le composant `host` détecte l'architecture de Home
-Assistant : il utilise la toolchain Bootlin sur x86-64 et Zig natif sur un
-Raspberry Pi/aarch64. L'archive choisie est téléchargée dans le cache de Device
+Assistant : les sources de développement utilisent désormais Zig/musl natif sur
+x86-64 comme sur Raspberry Pi/aarch64. L'ancien défaut Bootlin/uClibc x86-64
+utilisait `statx`, indisponible sur le noyau 4.4 du panneau ; voir le
+[diagnostic et les limites de validation](25-migration-relais-linux.md).
+L'archive choisie est téléchargée dans le cache de Device
 Builder, vérifiée par son SHA-256 puis réutilisée. Toutes les compilations sont
 effectuées localement par Device Builder. Le premier téléchargement est donc
 plus long.
@@ -522,9 +525,14 @@ depuis `0.1.3`, nettoyer une fois les fichiers de compilation de l'appareil.
 
 ## Compiler
 
-Le correctif a été construit sur la révision ESPHome `9bf2bbc` (branche
+**Historique du premier prototype, pas une recette pour une nouvelle OTA :**
+la toolchain uClibc ci-dessous a depuis révélé une incompatibilité de métadonnées
+avec le noyau du panneau. Pour les sources actuelles, utiliser Device Builder
+avec `host.cross_compile: {}` (Zig/musl) et qualifier le programme obtenu.
+
+Le correctif initial a été construit sur la révision ESPHome `9bf2bbc` (branche
 `dev`, version `2026.12.0-dev`). ESPHome utilise C++20 ; l'ancien compilateur
-GCC 6 du SDK Anyka ne suffit donc pas. Utiliser la toolchain officielle Bootlin
+GCC 6 du SDK Anyka ne suffit donc pas. Ce prototype utilisait Bootlin
 ARMv5 EABI/uClibc stable 2026.08-1, GCC 15.3.
 
 ```bash

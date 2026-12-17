@@ -27,7 +27,7 @@ class CandidateConfigTests(unittest.TestCase):
                 "tpp06_api_encryption_key: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=\n")
             config = yaml_util.load_yaml(CORE.config_path)
             release = config["packages"]["release"]
-            self.assertEqual(release["ref"], "v0.1.9-rc2")
+            self.assertEqual(release["ref"], "v0.2.0")
             packages = {}
             for index, name in enumerate(release["files"]):
                 item = yaml_util.load_yaml(ROOT / name)
@@ -41,8 +41,8 @@ class CandidateConfigTests(unittest.TestCase):
             result = validate_config(config, {})
             self.assertFalse(result.errors, str(result.errors))
             self.assertFalse(result["tpp06_local_relays"]["control_enabled"])
-            self.assertEqual(result["esphome"]["project"]["version"], "0.1.9-rc2")
-            self.assertEqual(len(result["lvgl"][0]["pages"]), 14)
+            self.assertEqual(result["esphome"]["project"]["version"], "0.2.0")
+            self.assertEqual(len(result["lvgl"][0]["pages"]), 15)
             CORE.config = result
             from esphome.__main__ import generate_cpp_contents
             generate_cpp_contents(result)
@@ -84,7 +84,7 @@ class CandidateConfigTests(unittest.TestCase):
             self.assertIn("screen_wake_control", cpp)
             self.assertIn("is_paused()", cpp)
             self.assertIn("panel_ble_proxy", cpp)
-            self.assertEqual(len(result["lvgl"][0]["pages"]), 14)
+            self.assertEqual(len(result["lvgl"][0]["pages"]), 15)
             self.assertEqual(result["api"]["reboot_timeout"].total_milliseconds, 0)
             # A slow polling interval must not accidentally arm a permanently
             # expired heartbeat when the Linux policy is commissioned later.

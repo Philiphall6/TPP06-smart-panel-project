@@ -12,6 +12,9 @@ class HostPreferenceBackend final {
 
   bool save(const uint8_t *data, size_t len) const;
   bool load(uint8_t *data, size_t len) const;
+  // ESPHome 2026.12 can flush one preference through its backend. Keep the
+  // same atomic, checksummed store used by the global preferences manager.
+  bool sync() const;
 
  protected:
   uint32_t key_{};

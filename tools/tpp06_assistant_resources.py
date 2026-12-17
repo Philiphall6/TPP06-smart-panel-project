@@ -20,7 +20,7 @@ DOWNLOADS = {
     "adb-rollback.tar.gz": "https://github.com/Philiphall6/TPP06-smart-panel-project/releases/download/v0.1.0/tpp06-adb-rollback.tar.gz",
 }
 REQUIRED = {"adb": ("adb-overlay.tar.gz", "adb-rollback.tar.gz"), "nand": ("nandtool",),
-            "logo": ("nandtool",), "ssh": ("dropbearmulti",)}
+            "logo": ("nandtool",), "ssh": ("dropbearmulti",), "relay-tools": ("nandtool",)}
 LOGO_NAME = "home-assistant-320x480-rgb565.bin"
 
 
@@ -107,3 +107,9 @@ Unknown existing files are preserved and refused, never silently replaced.
 def bundled_logo():
     path = PROJECT_ROOT / "assets" / "boot-logo" / LOGO_NAME
     return str(path) if path.is_file() else ""
+
+
+def bundled_service():
+    """Default 123 variant only; never infer wiring from a panel name."""
+    path = PROJECT_ROOT / "device" / "relay-service" / "123" / "tpp06-relay-service"
+    return str(path) if path.is_file() and not path.is_symlink() else ""

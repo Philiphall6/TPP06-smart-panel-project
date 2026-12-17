@@ -66,6 +66,7 @@ int main() {
                         "#define ESPHOME_ALWAYS_INLINE __attribute__((always_inline))\n"
                     ),
                     "esphome/core/log.h": (
+                        "#define ESPHOME_LOG_FORMAT(format) format\n"
                         "#pragma once\n#define ESP_LOGD(...) ((void)0)\n"
                         "#define ESPHOME_LOG_LEVEL_CONFIG 0\n"
                         "namespace esphome {template<typename... T> void esp_log_printf_(T...) {}}\n"

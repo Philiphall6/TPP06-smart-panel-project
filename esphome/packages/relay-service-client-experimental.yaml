@@ -1,0 +1,17 @@
+# CANDIDAT NON DÉPLOYÉ — à utiliser seulement après une migration Linux préparée.
+# Remplace l'inclusion de local-relays-experimental.yaml : mêmes IDs de switches.
+# Ce package ne lance/installe aucun service Linux et ne constitue pas une OTA autonome.
+# Le service doit être l'UNIQUE propriétaire des GPIO/entrées. Aucun repli direct
+# si le socket est absent. Voir docs/fr/24-fiabilisation-linux.md.
+packages:
+  relay_channels: !include local-relays-experimental.yaml
+  relay_diagnostics: !include relay-diagnostics.yaml
+
+tpp06_local_relays:
+  backend: linux_service
+  # false = observation par ESPHome seulement. Les boutons du service Linux,
+  # s'il est lancé explicitement, restent actifs indépendamment de ce réglage.
+  # Après validation, true autorise les commandes HA/écran par le socket local.
+  control_enabled: false
+  # Le candidat impose F1/F2/F3 -> 1/2/3, voyants liés, mode switch uniquement.
+  # Les options incompatibles sont refusées, jamais silencieusement ignorées.

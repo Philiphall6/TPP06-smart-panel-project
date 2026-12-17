@@ -317,6 +317,8 @@ def change_password(session, parent, new_password):
 
 def prepare_esphome(session, parent, firmware):
     artifact = inspect_firmware(firmware)
+    require(artifact.get("relais_backend") != "linux_service",
+            "Première installation : utiliser le backend direct. Installer le service relais séparément avant un client linux_service.")
     before = identity(session)
     require(not before["esphome_actif"] and before["application_tuya_active"],
             "Première installation seulement. Pour un panneau déjà sous ESPHome, utiliser l’OTA.")

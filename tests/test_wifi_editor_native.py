@@ -15,7 +15,7 @@ class WifiNativeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "esphome/core").mkdir(parents=True)
-            (root / "esphome/core/component.h").write_text("#pragma once\nnamespace esphome { class Component {}; }\n")
+            (root / "esphome/core/component.h").write_text("#pragma once\nnamespace esphome { class Component { public: virtual void setup() {} virtual void loop() {} }; }\n")
             (root / "test.cpp").write_text(NATIVE_TEST)
             wrappers = ['open','lstat','fstat','access','rename','unlink','geteuid','clock_gettime']
             subprocess.run(['g++', '-std=c++17', '-DUSE_HOST', '-Wall', '-Wextra', '-Werror',
@@ -143,6 +143,31 @@ int main(int argc,char **argv) {
   put("status","confirm\n1000-42\n");assert(editor.confirm());
   std::ifstream file(root+"/decision");std::string line;std::getline(file,line);assert(line=="confirm:1000-42");
   put("status","confirm\nmalicious;token\n");assert(!editor.confirm());
+  // Legacy helper: neither boot nor a touch may silently change the network.
+  assert(!editor.power_available() && editor.power_state()==-1);
+  editor.setup(); editor.loop(); assert(!editor.request_power(false));
+  assert(__real_access((root+"/power-request").c_str(),F_OK)!=0);
+  put("power-ready","1000\n");put("power-status","1000\noff\ndone\n");
+  assert(editor.power_available() && editor.power_state()==0);
+  test_now=1001; editor.loop();
+  std::ifstream power(root+"/power-request");std::getline(power,line);assert(line=="on");
+  assert(!editor.power_available());
+  __real_unlink((root+"/power-request").c_str());
+  put("power-status","1001\non\ndone\n");
+  assert(editor.power_state()==1 && editor.request_power(false));
+  std::ifstream off(root+"/power-request");std::getline(off,line);assert(line=="off");
+  assert(!editor.request_power(false));
+  __real_unlink((root+"/power-request").c_str());
+  put("power-status","1001\noff\ndone\n");test_now=1002;editor.loop();
+  assert(__real_access((root+"/power-request").c_str(),F_OK)!=0);
+  WifiEditor restarted; restarted.setup();restarted.loop();
+  std::ifstream again(root+"/power-request");std::getline(again,line);assert(line=="on");
+  __real_unlink((root+"/power-request").c_str());
+  test_now=1026;assert(!editor.power_available() && editor.power_state()==0);
+  test_now=1027;assert(editor.power_state()==-1 && !editor.request_power(false));
+  test_now=1000;put("power-ready","1001\n");assert(!editor.power_available());
+  put("power-ready","1000\n");chmod((root+"/power-ready").c_str(),0644);
+  assert(!editor.power_available());
   chmod(root.c_str(),0755);assert(!editor.available() && !editor.cancel());
 }
 '''

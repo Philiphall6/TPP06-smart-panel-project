@@ -45,3 +45,16 @@ class WifiKeyboardTests(unittest.TestCase):
             'id': 'mobile_wifi_password', 'text': ''}}, self.page['on_unload'])
         # Showing the keyboard must not submit a Wi-Fi transaction.
         self.assertNotIn('panel_wifi_editor).start', str(self.page['on_load']))
+
+    def test_local_power_page_fits_and_does_not_send_a_command_on_open(self):
+        page = next(p for p in self.config['lvgl']['pages'] if p['id'] == 'page_wifi_power')
+        self.assertNotIn('request_power', str(page['on_load']))
+        for widget in page['widgets']:
+            value = next(iter(widget.values()))
+            self.assertLessEqual(value['y'] + value.get('height', 32), 404)
+            self.assertLessEqual(value['x'] + value.get('width', 280), 320)
+        actions = str(page['widgets'])
+        self.assertIn('request_power(true)', actions)
+        self.assertIn('request_power(false)', actions)
+        self.assertNotIn('homeassistant.action', actions)
+        self.assertNotIn('api.connected', actions)

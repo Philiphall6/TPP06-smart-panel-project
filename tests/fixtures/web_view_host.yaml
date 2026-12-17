@@ -1,0 +1,32 @@
+# PC-only integration fixture. Never flash/install on a panel.
+substitutions:
+  tpp06_vnc_host: "127.0.0.1"
+  tpp06_vnc_port: "25901"
+esphome:
+  name: web-view-host-test
+host:
+logger:
+  level: INFO
+external_components:
+  - source:
+      type: local
+      path: ../../esphome-components
+    components: [fbdev, tpp06_vnc_view]
+packages:
+  web: !include ../../esphome/packages/web-browser.yaml
+display:
+  - platform: fbdev
+    id: tpp06_display
+    device: /tmp/tpp06-test-deliberately-no-framebuffer
+    pixel_format: RGB565
+    dimensions: 320x480
+    auto_clear_enabled: false
+    update_interval: never
+lvgl:
+  id: mobile_ui
+  displays: [tpp06_display]
+  widgets:
+    - obj:
+        id: mobile_ha_logo
+        width: 28
+        height: 28

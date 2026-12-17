@@ -6,12 +6,17 @@ Une interface tactile personnalisable pour le panneau **MOES / Tuya TPP06**,
 reliée à Home Assistant. ESPHome fonctionne sur le **Linux Anyka d’origine** :
 ce n’est pas un ESP32 et il ne faut pas lui envoyer un firmware ESP32.
 
+> L’assistant, les relais Linux indépendants, VNC et les corrections ESPHome
+> sont réunis dans le paquet d’installation. Lire les
+> [résultats et limites de qualification](docs/fr/26-compatibilite-esphome-2026-12.md).
+> Les imports sont figés sur le tag de la release, sans clé personnelle incluse.
+
 **[Dernière release : version, nouveautés et limites](https://github.com/Philiphall6/TPP06-smart-panel-project/releases/latest)** ·
 [Historique des releases](https://github.com/Philiphall6/TPP06-smart-panel-project/releases)
 
-**[Release complète « Latest » : projet ESPHome + dernier assistant](https://github.com/Philiphall6/TPP06-smart-panel-project/releases/tag/v0.1.9-rc2)** :
-un seul paquet d’installation avec le YAML, l’assistant FR/EN **0.1.0-rc3**,
-ses scripts Linux nécessaires et le logo Home Assistant. Les pilotes et pages
+**[Release complète « Latest » : projet ESPHome + dernier assistant](https://github.com/Philiphall6/TPP06-smart-panel-project/releases/latest)** :
+un seul paquet d’installation avec le YAML, l’assistant FR/EN,
+ses services/scripts Linux nécessaires et le logo Home Assistant. Les pilotes et pages
 sont téléchargés par ESPHome depuis GitHub. Voir [le démarrage de l’assistant](README-assistant.md).
 Le statut « Latest » facilite le téléchargement ; les limites expérimentales
 et les validations matérielles restantes restent applicables.
@@ -120,6 +125,8 @@ opération NAND distincte, facultative et avancée.
 
 - [Installer SSH Dropbear et changer le mot de passe root](docs/fr/19-ssh-dropbear.md)
 - [Interface, fonctions et limites](docs/fr/interface.md)
+- [VNC : installer l’application HA et afficher un tableau de bord sur TPP06](docs/fr/27-vnc-home-assistant.md)
+- [Mettre à jour le service Linux et choisir l’ordre des boutons](docs/fr/28-service-relais-mise-a-jour.md)
 - [Relais locaux](docs/fr/14-relais-locaux.md) · [Bip tactile](docs/fr/15-bip-tactile.md)
 - [Wi-Fi depuis les paramètres](docs/fr/17-wifi-depuis-ecran.md)
 - [Fonctions Tuya restantes](docs/fr/16-ecarts-tuya.md)

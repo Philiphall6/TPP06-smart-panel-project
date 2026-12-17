@@ -40,7 +40,16 @@ associated=yes
 owned=yes
 reconfigure_ok=yes
 scan_ok=yes
+interface_state=on
+power_ok=yes
+ifconfig_ok=yes
 sync() { :; }
+wifi_power_interface_state() { echo "$interface_state"; }
+ifconfig() {
+  echo "$*" >> "$BASE/interface-events"
+  [ "$ifconfig_ok" = yes ] || return 1
+  case "$*" in 'wlan0 up') interface_state=on ;; 'wlan0 down') interface_state=off ;; *) exit 92 ;; esac
+}
 wifi_edit_now() { echo "$now"; }
 wifi_edit_owned_daemons() { [ "$owned" = yes ]; }
 wlan_has_address() { [ "$address" = yes ]; }
@@ -52,6 +61,7 @@ wpa_cli() {
     status) [ "$associated" = yes ] && printf 'wpa_state=COMPLETED\nid_str=tpp06-%s\n' "${status_token:-$wifi_edit_token}" ;;
     scan) echo scan >> "$BASE/wpa-events"; [ "$scan_ok" = yes ] && echo OK || echo FAIL-BUSY ;;
     scan_results) echo scan_results >> "$BASE/wpa-events"; printf 'bssid / frequency / signal level / flags / ssid\n00:11:22:33:44:55\t2412\t-50\t[WPA2-PSK-CCMP][ESS]\tfixture-network\n' ;;
+    enable_network|disable_network) echo "$2 $3" >> "$BASE/wpa-events"; [ "$power_ok" = yes ] && echo OK || echo FAIL ;;
     *) exit 90 ;;
   esac
 }
@@ -292,3 +302,120 @@ if persistent_health_ready; then exit 1; fi
         text = HELPER.read_text()
         for forbidden in ('eval ', 'reboot', '/dev/mtd', 'KC_CTL', 'save_config', 'set -x'):
             self.assertNotIn(forbidden, text)
+
+    def test_power_off_on_is_local_runtime_only(self):
+        self.run_case('''wifi_edit_init
+echo yes > "$BASE/local_control_confirmed"
+wifi_edit_tick
+test -f "$WIFI_EDIT_RUN/power-ready" || exit 1
+printf 'off\n1000-42\n' > "$WIFI_EDIT_RUN/power-request"
+wifi_edit_tick
+test "$wifi_power_state" = off || exit 1
+test ! -f "$WIFI_EDIT_RUN/ready" || exit 1
+test -f "$WIFI_EDIT_RUN/power-ready" || exit 1
+associated=no; address=no
+now=1010; wifi_edit_tick
+printf 'on\n1010-42\n' > "$WIFI_EDIT_RUN/power-request"
+wifi_edit_tick
+test "$wifi_power_state" = on || exit 1
+''')
+        self.assertEqual((self.base / 'wpa-events').read_text().splitlines(),
+                         ['disable_network all', 'enable_network all'])
+        self.assertEqual((self.base / 'dhcp-events').read_text().splitlines(), ['USR2', 'USR1'])
+        self.assertEqual((self.base / 'interface-events').read_text().splitlines(), ['wlan0 down', 'wlan0 up'])
+        self.assertEqual((self.net / 'wpa_supplicant.conf').read_text(), self.old)
+        self.assertFalse((self.net / 'wifi-trial/pending').exists())
+
+    def test_power_refused_during_ota_trial_or_uncommissioned_network(self):
+        for guard in ('owned=no', 'echo no > "$BASE/local_control_confirmed"',
+                      'touch "$WIFI_EDIT_TRIAL/pending"',
+                      'mkdir -p "$BASE/esphome"; touch "$BASE/esphome/esphome.ota.new"',
+                      'cp "$TPP06_BASE/../request-fixture" "$WIFI_EDIT_RUN/request"'):
+            with self.subTest(guard=guard):
+                self.run_case('''wifi_edit_init
+echo yes > "$BASE/local_control_confirmed"
+''' + guard + '''
+printf 'off\n1000-42\n' > "$WIFI_EDIT_RUN/power-request"
+wifi_power_tick
+test "$wifi_power_result" = refused || exit 1
+test ! -f "$WIFI_EDIT_RUN/power-request" || exit 1
+''')
+                self.assertFalse((self.base / 'interface-events').exists())
+                self.assertFalse((self.base / 'wpa-events').exists())
+                for path in (self.net/'wifi-trial/pending', self.base/'esphome/esphome.ota.new'):
+                    path.unlink(missing_ok=True)
+
+    def test_power_failures_never_claim_off_and_allow_local_on(self):
+        self.run_case('''wifi_edit_init
+echo yes > "$BASE/local_control_confirmed"
+power_ok=no
+printf 'off\n1000-42\n' > "$WIFI_EDIT_RUN/power-request"
+wifi_edit_tick
+test "$wifi_power_state" = unknown || exit 1
+test "$wifi_power_result" = failed || exit 1
+test -f "$WIFI_EDIT_RUN/power-ready" || exit 1
+power_ok=yes
+printf 'on\n1000-43\n' > "$WIFI_EDIT_RUN/power-request"
+wifi_edit_tick
+test "$wifi_power_state" = on || exit 1
+''')
+        self.assertEqual((self.base/'interface-events').read_text().splitlines(), ['wlan0 up'])
+
+    def test_power_init_discards_old_off_without_network_command(self):
+        self.run_case('''wifi_edit_init
+printf 'off\n1000-42\n' > "$WIFI_EDIT_RUN/power-request"
+wifi_power_state=off
+wifi_edit_init
+test ! -f "$WIFI_EDIT_RUN/power-request" || exit 1
+test -z "$wifi_power_state" || exit 1
+wifi_edit_tick
+test "$wifi_power_state" = on || exit 1
+''')
+        self.assertFalse((self.base/'wpa-events').exists())
+
+    def test_malformed_power_requests_never_execute(self):
+        self.run_case('''wifi_edit_init
+echo yes > "$BASE/local_control_confirmed"
+for value in 'off;reboot' 'wrong' 'off' 'off\n1-2\nextra' 'off\n1-2-3' 'off\n0008-2' 'off\n900-42' 'off\n1001-42'; do
+  printf '%b\n' "$value" > "$WIFI_EDIT_RUN/power-request"
+  wifi_power_tick
+done
+ln -s "$BASE/network/wpa_supplicant.conf" "$WIFI_EDIT_RUN/power-request"
+wifi_power_tick
+''')
+        self.assertFalse((self.base/'wpa-events').exists())
+        self.assertFalse((self.base/'interface-events').exists())
+
+    def test_partial_off_survives_helper_restart_as_unknown_until_on(self):
+        self.run_case('''wifi_edit_init
+echo yes > "$BASE/local_control_confirmed"
+ifconfig_ok=no
+printf 'off\n1000-42\n' > "$WIFI_EDIT_RUN/power-request"
+wifi_edit_tick
+test -f "$WIFI_EDIT_RUN/power-disabled" || exit 1
+wifi_edit_init
+wifi_edit_tick
+test "$wifi_power_state" = unknown || exit 1
+test -f "$WIFI_EDIT_RUN/power-ready" || exit 1
+ifconfig_ok=yes
+printf 'on\n1000-43\n' > "$WIFI_EDIT_RUN/power-request"
+wifi_edit_tick
+test "$wifi_power_state" = on || exit 1
+test ! -f "$WIFI_EDIT_RUN/power-disabled" || exit 1
+''')
+
+    def test_interface_flags_are_read_only_and_strictly_parsed(self):
+        reader = 'wifi_power_interface_state() {' + HELPER.read_text().split(
+            'wifi_power_interface_state() {', 1)[1].split('\nwifi_power_allowed()', 1)[0]
+        self.run_case('unset -f wifi_power_interface_state\n' + reader + '''
+SYS_ROOT="$BASE/sys"
+mkdir -p "$SYS_ROOT/class/net/wlan0"
+printf '0x1003\n' > "$SYS_ROOT/class/net/wlan0/flags"
+test "$(wifi_power_interface_state)" = on || exit 1
+printf '0x1002\n' > "$SYS_ROOT/class/net/wlan0/flags"
+test "$(wifi_power_interface_state)" = off || exit 1
+for flags in '0xGG' '0x1;reboot' '0x' '0x100000000' 'not-present'; do
+  printf '%s\n' "$flags" > "$SYS_ROOT/class/net/wlan0/flags"
+  if wifi_power_interface_state; then exit 1; fi
+done
+''')

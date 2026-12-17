@@ -1,5 +1,6 @@
 """Lean package checks; optional GitHub imports, never device access or builds."""
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -34,6 +35,31 @@ class PackageTests(unittest.TestCase):
             self.assertNotIn("__pycache__", name)
             self.assertNotIn(Path(name).name, package.OMIT_TOOLS)
         self.assertEqual([name for name in self.files if name.endswith(".yaml")], ["esphome/tpp06-lvgl-complete.yaml"])
+
+    def test_old_release_does_not_require_newer_assistant_modules(self):
+        self.assertIn("tools/tpp06_assistant_relays.py", package.ASSISTANT_RUNTIME)
+        self.assertNotIn("tools/tpp06_assistant_relays.py", self.files)
+
+    def test_new_runtime_sources_included_without_any_private_candidate(self):
+        import package_assistant
+        for name in ("tools/tpp06_assistant_relays.py", "device/tpp06-relay-start.sh"):
+            self.assertIn(name, package_assistant.FILES)
+            self.assertTrue(package.include(name))
+        self.assertFalse(any("candidate" in name or "personal.yaml" in name for name in package_assistant.FILES))
+
+    def test_tagged_allowlist_is_literal_bounded_and_never_executed(self):
+        def parse(text):
+            contents = io.BytesIO()
+            with zipfile.ZipFile(contents, "w") as archive:
+                archive.writestr("tools/package_assistant.py", text)
+            with zipfile.ZipFile(io.BytesIO(contents.getvalue())) as archive:
+                return package.tagged_runtime(archive)
+        result = parse("raise RuntimeError('must not run')\nFILES = ['tools/runtime.py', 'tests/test.py', 'docs/fr/guide.md']\n")
+        self.assertEqual(result, {"tools/runtime.py"})
+        for text in ("FILES = __import__('os').listdir('.')", "FILES = ['../private']", "FILES = ['/absolute']",
+                     "FILES = ['tools/a.py', 'tools/a.py']", "FILES = []", "FILES = ['x']\nFILES = ['y']"):
+            with self.subTest(source=text), self.assertRaises(ValueError):
+                parse(text)
 
     @unittest.skipUnless(os.environ.get("TPP06_TEST_REMOTE_CONFIG") == "1", "Opt-in real GitHub import validation")
     def test_yaml_alone_fetches_remote_packages_and_drivers(self):

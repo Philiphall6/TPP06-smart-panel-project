@@ -61,10 +61,41 @@ Répéter les essais d'appui/relâchement et vérifier l'absence de double bascu
 
 L'arbre matériel déclare aussi `mic_mute`, libellé `mic mute switch`, sur GPIO
 19 actif bas. Il produit le type `EV_SW` (5), code `SW_MUTE_DEVICE` (14), pas
-une quatrième touche F ni `KEY_POWER`. L'utilisateur signale un bouton Power
-sur le haut ; son association à cette entrée reste à observer. **Le pilote
-journalise cet événement sans action : il ne coupe ni Linux ni les relais.** Ne pas affecter
-un arrêt système ou une commande générale sur la seule base de son emplacement.
+une quatrième touche F ni `KEY_POWER`. Le propriétaire du panneau a confirmé
+que le capteur « Entree mute Linux (observation) » correspond au bouton supérieur.
+Cela ne prouve pas une fonction matérielle de coupure du microphone.
+**Le pilote relais ne lui affecte aucune commande de relais ou d'arrêt.**
+
+Le package optionnel [bouton supérieur / paramètres](../../esphome/packages/top-button-settings.yaml)
+ajoute un observateur `tpp06_top_button` en lecture seule sur une file evdev
+distincte, sans prise exclusive (`EVIOCGRAB`) ni écriture GPIO. Il lit les
+événements, pas seulement l'état échantillonné du service relais : un appui bref
+peut être plus court que l'intervalle de publication de cet état.
+Un appui ouvre les paramètres, le suivant depuis une vue de paramètres revient
+à l'accueil ESPHome. Il réveille l'écran et retire Menu de la navigation tactile.
+Le démarrage, un bouton déjà maintenu et une resynchronisation après perte
+d'événements ne fabriquent pas d'appui. F1/F2/F3 sont ignorés par cet observateur.
+
+Ajouter le composant aux `external_components` et inclure ce package dans la
+configuration modern. Il fusionne le bloc `esphome.on_boot` sous forme de
+dictionnaire utilisé par ce modèle ; si vous avez plusieurs automations dans
+une liste, intégrer aussi son action d'aménagement de la barre à votre démarrage.
+`top_button_trigger: press` convient à un poussoir qui revient au relâchement ;
+`change` convient à un interrupteur à maintien (chaque changement ouvre/ferme).
+Le comportement mécanique reste à vérifier sur chaque variante.
+Avec la vue VNC, définir aussi ces substitutions :
+
+```yaml
+top_button_vnc_active: id(tpp06_web_view).is_open()
+top_button_close_overlay: id(tpp06_web_view).close();
+```
+
+Paramètres contient alors « Redemarrer le panneau », avec une page de
+confirmation distincte. Seul le bouton Confirmer appelle l'action Linux déjà
+protégée de `tpp06_system`. La touche supérieure ne redémarre jamais l'appareil.
+Un redémarrage complet interrompt le réseau et peut éteindre les charges ;
+ne pas l'utiliser comme simple test de navigation. Les tests logiciels du
+nouvel observateur ne remplacent pas une validation des appuis sur le panneau.
 
 ## Pilote expérimental et réglages
 
@@ -106,12 +137,80 @@ au démarrage est conservé, sans inventer la durée restante ; seule une comman
 ON explicite arme une nouvelle impulsion. Ne pas utiliser pour une charge dont
 la sécurité dépend d'une durée maximale garantie.
 
-Le pilote vérifie noyau, architecture, arbre matériel, direction/polarité et
+Le pilote vérifie l'architecture, l'arbre matériel, la direction/polarité et la
 capacité des touches. Il refuse la concurrence détectée avec Tuya et prend un
 verrou entre instances du pilote. Ce verrou n'est pas partagé par Tuya :
 l'absence du programme et de son moniteur reste un prérequis. Une erreur de
 commande verrouille les nouvelles commandes jusqu'au redémarrage du processus,
 sans basculer automatiquement d'autres sorties.
+
+### Préparation du service indépendant (24 novembre 2026)
+
+Le moteur matériel est désormais isolé dans `relay_engine.h/.cpp`, sans dépendance
+ESPHome, LVGL, réseau ou HA. Le composant existant reste un adaptateur **en mode
+direct par défaut**, avec le même YAML. Le nouveau mode explicite `linux_service`
+est un client du socket Linux : il ne lit pas les boutons et ne touche pas aux GPIO.
+Le service est alors seul propriétaire des touches, relais et voyants. Ce code
+ne migre pas à lui seul le panneau vers un service indépendant : ni le superviseur
+ni la configuration installée ne sont modifiés. Le prototype Linux, son état et les essais restant
+à effectuer sont décrits dans le [plan des six chantiers](24-fiabilisation-linux.md).
+
+Le contrôle d'un numéro exact de noyau est remplacé par le contrat matériel :
+architecture ARMv5, contrôleur GPIO et son phandle, trois couples GPIO/code F1-F3,
+polarités, exports des relais et capacités evdev. Une autre version de noyau n'est
+plus refusée pour son numéro seul. Cela ne prouve pas la compatibilité de tous ses
+pilotes ni de tous les appels système.
+
+Un capteur optionnel distingue les causes de refus :
+
+```yaml
+text_sensor:
+  - platform: tpp06_local_relays
+    relays_id: panel_relays
+    name: "Diagnostic pilote relais"
+    type: diagnostic
+```
+
+Il complète le capteur `type: mute` existant, qui reste le comportement par défaut.
+Le [package de diagnostic](../../esphome/packages/relay-diagnostics.yaml) ajoute
+également un capteur binaire de disponibilité de commande. En mode service, les
+switches gardent leur dernier état connu si la liaison tombe : ne pas confondre
+cette valeur mémorisée avec une commande encore possible. Le client ne rejoue pas
+les ordres sans réponse et ne reprend jamais automatiquement les GPIO directs.
+Les incidents transitoires de lecture des processus sont retentés localement ; un
+conflit réel ou une erreur d'écriture reste verrouillé. Aucun bouton « réessayer »
+ne contourne ces protections.
+
+### Correctif de vérification des processus (22 novembre 2026)
+
+Les boutons F1/F2/F3 appellent directement le pilote des relais ; aucune action
+Home Assistant ni connexion réseau n'est nécessaire. Une perte HA ne doit pas
+les désactiver. Le superviseur doit également conserver la politique hors ligne
+décrite ci-dessous et `api.reboot_timeout: 0s`.
+
+L'ancien contrôle de concurrence pouvait confondre une erreur de lecture de
+`/proc/<pid>/cmdline` avec la présence de Tuya, puis verrouiller les relais
+jusqu'au redémarrage. Sous Linux 4.4, un processus qui termine entre l'ouverture
+et la lecture peut produire `ESRCH`. Le journal historique « Stock controller
+detected » ne permet pas de distinguer ce cas d'un vrai concurrent.
+
+Le correctif ignore les processus disparus (`ENOENT`/`ESRCH`) et retente les
+lectures interrompues, avec un nombre d'essais borné. Si la vérification reste
+impossible, les commandes sont suspendues puis revérifiées localement toutes
+les secondes. Une vérification réussie permet la reprise sans HA ni redémarrage,
+après suppression bornée des événements accumulés et resynchronisation des
+touches maintenues. Les commandes refusées ne sont jamais rejouées.
+
+Un véritable contrôleur Tuya identifié, une erreur matérielle ou une écriture
+GPIO non vérifiée restent des défauts verrouillants. Aucun relais ne commute
+automatiquement lors d'une simple reprise ; un arrêt d'impulsion déjà programmé
+reste dû et est exécuté lorsque le contrôle redevient sûr. Le minuteur
+d'impulsion ne constitue toujours pas une garantie de sécurité.
+
+Tests simulés : processus terminés, interruptions, erreurs d'accès/mémoire ou
+de parcours, reprise au démarrage et en fonctionnement, appuis accumulés ou
+maintenus, observation seule et conflit réel. Ces tests ne prouvent pas encore
+l'endurance ni le fonctionnement sur panneau physiquement déconnecté du réseau.
 
 ### Retour du premier essai d'observation
 
@@ -165,9 +264,9 @@ sous tension.
    `F… press -> channel … (observation only)`. Aucun relais ni voyant n'est
    commandé par ce pilote dans ce mode ; les trois switches HA ne sont pas
    encore utilisables pour commander les charges.
-5. Le bouton supérieur n'est pas encore identifié : ne pas lui attribuer
-   d'action Power. Une éventuelle ligne `SW_MUTE_DEVICE=…` est seulement un
-   indice à corréler à une manipulation observée, pas une preuve de sa fonction.
+5. Sur une nouvelle variante, corréler le bouton supérieur à `SW_MUTE_DEVICE`
+   et vérifier s'il revient ou reste enclenché. L'identification sur le panneau
+   du propriétaire ne prouve pas une fonction Power ni celle d'une autre carte.
 
 La compilation et ces observations ne valident pas encore l'ordre des sorties
 électriques, les voyants ni l'autonomie sans réseau. L'activation des commandes

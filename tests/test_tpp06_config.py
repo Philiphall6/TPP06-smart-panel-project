@@ -72,6 +72,21 @@ class PortableConfigTests(unittest.TestCase):
         with self.assertRaises(cv.Invalid):
             CONFIG_SCHEMA({"id": "format_invalid", "pixel_format": "RGB888"})
 
+    def test_default_compiler_uses_same_musl_target_on_both_host_architectures(self):
+        self.test_local_configuration_and_diagnostics()
+        from esphome.components import host
+        from esphome.core import EsphomeError
+        config = CORE.config["host"]["cross_compile"]
+        for machine in ("x86_64", "amd64", "aarch64", "arm64"):
+            with self.subTest(machine=machine), patch.object(host.platform, "machine", return_value=machine), \
+                    patch.object(host, "_configure_zig_cross_compiler") as zig, \
+                    patch.object(host, "_configure_bootlin_cross_compiler") as bootlin:
+                host._configure_cross_compiler(config)
+                zig.assert_called_once_with()
+                bootlin.assert_not_called()
+        with self.assertRaisesRegex(EsphomeError, "statx"):
+            host._configure_bootlin_cross_compiler(config)
+
     def test_linux_identity_and_mdns_guards(self):
         # Initialize the external component imports using the full config test.
         self.test_local_configuration_and_diagnostics()
@@ -263,7 +278,7 @@ class MobileConfigTests(PortableConfigTests):
         visit(ui["top_layer"]["widgets"])
         for page in ui["pages"]:
             visit(page["widgets"])
-            self.assertEqual(len(page["on_load"]), 3 if page["id"] == "page_wifi_settings" else 2)
+            self.assertEqual(len(page["on_load"]), 3 if page["id"] in ("page_wifi_settings", "page_wifi_power") else 2)
         ids = [value["id"] for _, value in widgets if "id" in value]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertIn("mobile_ha_logo" if self.CONFIG_FILE == "tpp06-lvgl-modern.yaml" else "ha_status_label", ids)
@@ -357,15 +372,15 @@ class MobileConfigTests(PortableConfigTests):
 
 class ModernConfigTests(MobileConfigTests):
     CONFIG_FILE = "tpp06-lvgl-modern.yaml"
-    PAGE_COUNT = 11
-    UI_VERSION = "0.1.9-rc2"
+    PAGE_COUNT = 12
+    UI_VERSION = "0.2.0"
     IMPORT_MARKER = "modern"
 
     def test_release_sources_are_pinned_together(self):
         self.test_local_configuration_and_diagnostics()
         config = yaml_util.load_yaml(CORE.config_path)
-        self.assertEqual(config["external_components"][0]["source"]["ref"], "v0.1.9-rc2")
-        self.assertTrue(config["dashboard_import"]["package_import_url"].endswith("@v0.1.9-rc2"))
+        self.assertEqual(config["external_components"][0]["source"]["ref"], "v0.2.0")
+        self.assertTrue(config["dashboard_import"]["package_import_url"].endswith("@v0.2.0"))
 
     def test_glass_status_and_weather_layout(self):
         self.test_local_configuration_and_diagnostics()

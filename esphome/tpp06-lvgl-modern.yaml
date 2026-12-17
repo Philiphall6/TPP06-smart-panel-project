@@ -91,7 +91,7 @@ esphome:
       - lambda: id(panel_backlight).set_percent(id(mobile_brightness));
   project:
     name: philiphall6.tpp06
-    version: "0.1.9-rc2"
+    version: "0.2.0"
   build_flags:
     - -static
     # Keep debug/symbol tables out of the OTA payload on the small /data volume.
@@ -110,7 +110,7 @@ external_components:
   - source:
       type: git
       url: https://github.com/Philiphall6/TPP06-smart-panel-project
-      ref: v0.1.9-rc2
+      ref: v0.2.0
       path: esphome-components
     refresh: 5min
     components:
@@ -217,6 +217,7 @@ api:
     key: "${api_encryption_key}"
   on_client_connected:
     - script.execute: tpp06_refresh_connection
+    - script.execute: tpp06_request_weather
   on_client_disconnected:
     - script.execute: tpp06_refresh_connection
 
@@ -231,7 +232,7 @@ ota:
 dashboard_import:
   # "Take control" copies the complete LVGL configuration into Device Builder.
   # The owner can then freely edit every page, widget and Home Assistant action.
-  package_import_url: github://Philiphall6/TPP06-smart-panel-project/esphome/tpp06-lvgl-modern.yaml@v0.1.9-rc2
+  package_import_url: github://Philiphall6/TPP06-smart-panel-project/esphome/tpp06-lvgl-modern.yaml@v0.2.0
   import_full_config: true
 
 # [TPP06] IMPORTS ET DIAGNOSTICS : textes, météo, lumières et volet HA
@@ -533,6 +534,16 @@ script:
             lv_obj_set_style_text_color(id(mobile_ha_logo), lv_color_hex(${ui_muted}), 0);
           }
           was_connected = connected;
+  - id: tpp06_refresh_wifi_power
+    then:
+      - lambda: |-
+          lv_label_set_text(id(mobile_wifi_power_status), id(panel_wifi_editor).power_status_text().c_str());
+          const bool ready = id(panel_wifi_editor).power_available();
+          if (ready) lv_obj_remove_state(id(mobile_wifi_power_on), LV_STATE_DISABLED);
+          else lv_obj_add_state(id(mobile_wifi_power_on), LV_STATE_DISABLED);
+          if (ready && id(panel_wifi_editor).power_state() == 1)
+            lv_obj_remove_state(id(mobile_wifi_power_off), LV_STATE_DISABLED);
+          else lv_obj_add_state(id(mobile_wifi_power_off), LV_STATE_DISABLED);
   - id: tpp06_refresh_wifi_scan
     then:
       - lambda: |-
@@ -560,6 +571,16 @@ script:
                 id: mobile_wifi_keyboard
                 textarea: mobile_wifi_password
             - lvgl.page.show: page_wifi_settings
+  # Read HA's cached values at wake/reconnect, even when they did not change.
+  # A reply (not sending a request) updates the existing receipt timestamps.
+  - id: tpp06_request_weather
+    mode: restart
+    then:
+      - delay: 1s
+      - lambda: |-
+          static esphome::tpp06_ui::WeatherRefresh refresh;
+          refresh.request(esphome::api::global_api_server, "${weather_entity}",
+                          millis(), !id(mobile_ui).is_paused());
   - id: tpp06_refresh_weather
     then:
       - lambda: |-
@@ -707,10 +728,16 @@ script:
 
 # [TPP06] ACTUALISATION : tâches périodiques
 interval:
+  # Fallback for an always-on screen. No extra reads while LVGL is sleeping.
+  - interval: 15min
+    startup_delay: 5s
+    then:
+      - script.execute: tpp06_request_weather
   - interval: 2s
     then:
       - script.execute: tpp06_refresh_connection
       - script.execute: tpp06_refresh_wifi_scan
+      - script.execute: tpp06_refresh_wifi_power
       - lvgl.label.update:
           id: mobile_wifi_editor_status
           text: !lambda return id(panel_wifi_editor).status_text();
@@ -743,6 +770,7 @@ lvgl:
   on_resume:
     - lambda: id(panel_backlight).wake();
     - script.execute: tpp06_refresh_clock
+    - script.execute: tpp06_request_weather
   bg_color: "${ui_background}"
   bg_grad_color: 0x1C2331
   bg_grad_dir: VER
@@ -1846,13 +1874,13 @@ lvgl:
                   y: 34
                   text_font: montserrat_12
                   text_color: ${ui_muted}
-                  text: Reseaux et mot de passe
+                  text: ON / OFF, reseaux et mot de passe
               - label:
                   x: 252
                   y: 23
                   text: '>'
               on_click:
-              - lvgl.page.show: page_wifi_discovery
+              - lvgl.page.show: page_wifi_power
               radius: 16
               scrollable: false
           - label:
@@ -1894,6 +1922,77 @@ lvgl:
               radius: 16
               scrollable: false
       scrollable: false
+
+    # [TPP06] VUE WI-FI ON/OFF : commande locale, ON apres chaque redemarrage
+    - id: page_wifi_power
+      bg_color: "${ui_background}"
+      on_load:
+        - globals.set: {id: mobile_active_nav, value: '3'}
+        - script.execute: tpp06_refresh_menu
+        - script.execute: tpp06_refresh_wifi_power
+      widgets:
+        - label: {x: 20, y: 60, text: "Wi-Fi ON / OFF", text_font: montserrat_28}
+        - label:
+            id: mobile_wifi_power_status
+            x: 20
+            y: 108
+            width: 280
+            height: 54
+            long_mode: WRAP
+            text_font: montserrat_16
+            text: "Lecture de l'etat Linux..."
+        - button:
+            id: mobile_wifi_power_on
+            x: 16
+            y: 174
+            width: 140
+            height: 52
+            widgets:
+              - label: {align: CENTER, text: "Activer ON", text_font: montserrat_16}
+            on_click:
+              - lambda: id(panel_wifi_editor).request_power(true);
+              - script.execute: tpp06_refresh_wifi_power
+        - button:
+            id: mobile_wifi_power_off
+            x: 164
+            y: 174
+            width: 140
+            height: 52
+            styles: mobile_card
+            widgets:
+              - label: {align: CENTER, text: "Couper OFF", text_font: montserrat_16}
+            on_click:
+              - lambda: id(panel_wifi_editor).request_power(false);
+              - script.execute: tpp06_refresh_wifi_power
+        - label:
+            x: 20
+            y: 238
+            width: 280
+            height: 58
+            long_mode: WRAP
+            text_font: montserrat_12
+            text_color: "${ui_muted}"
+            text: "OFF coupe HA et l'acces distant. Retour ON ici, sans reseau.\nRedemarrage ESP ou Linux : toujours ON."
+        - button:
+            x: 16
+            y: 302
+            width: 288
+            height: 44
+            styles: mobile_card
+            widgets:
+              - label: {align: CENTER, text: "Reseaux et mot de passe", text_font: montserrat_14}
+            on_click:
+              - lvgl.page.show: page_wifi_discovery
+        - button:
+            x: 16
+            y: 354
+            width: 288
+            height: 44
+            styles: mobile_card
+            widgets:
+              - label: {align: CENTER, text: "Retour aux parametres", text_font: montserrat_14}
+            on_click:
+              - lvgl.page.show: page_menu
 
     # [TPP06] VUE WI-FI : recherche et sélection du réseau
     - id: page_wifi_discovery

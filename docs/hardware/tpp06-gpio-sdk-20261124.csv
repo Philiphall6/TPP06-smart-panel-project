@@ -1,0 +1,98 @@
+GPIO Linux,Classe pilote origine,Usage TPP06,Index mux DT et pinctrl,Signal SoC selectionne,Fonctions nommees SDK non preuves de cablage,Limite identification physique
+0,GPIO numerique,Wi-Fi SDIO,2,SD2_D1,0:GPIO0; 1:RMII0_MDIO; 2:SD2_D1; 3:I2S0_DIN; 4:TWI0_SCL,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+1,GPIO numerique,Wi-Fi SDIO,2,SD2_D0,0:GPIO1; 1:RMII0_MDC; 2:SD2_D0; 3:I2S0_LRCLK; 4:TWI0_SDA,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+2,GPIO numerique,Wi-Fi SDIO,2,SD2_MCLK,0:GPIO2; 1:RMII0_RXER; 2:SD2_MCLK; 3:I2S0_BCLK; 4:PWM5,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+3,GPIO numerique,Wi-Fi SDIO,2,SD2_CMD,0:GPIO3; 1:RMII0_RXDV; 2:SD2_CMD; 3:I2S0_MCLK; 4:PWM4,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+4,GPIO numerique,Wi-Fi SDIO,2,SD2_D3,0:GPIO4; 1:RMII0_RXD0; 2:SD2_D3; 3:I2S0_DOUT,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+5,GPIO numerique,Wi-Fi SDIO,2,SD2_D2,0:GPIO5; 1:RMII0_RXD1; 2:SD2_D2; 3:PWM3,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+6,GPIO numerique,Voyant bouton 1,,GPIO6 (consommateur GPIO; pas index mux explicite dans le releve),0:GPIO6; 1:OPCLK0; 2:TWI3_SCL; 3:PWM2; 4:I2S1_LRCLK,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+7,GPIO numerique,PWM bip,3,PWM1,0:GPIO7; 1:RMII0_TXD0; 2:TWI3_SDA; 3:PWM1; 4:I2S1_BCLK,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+8,GPIO numerique,BUZ_EN1,,GPIO8 (consommateur GPIO; pas index mux explicite dans le releve),0:GPIO8; 1:RMII0_TXD1; 2:UART3_RXD; 3:PDM_CLK; 4:I2S1_MCLK,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+9,GPIO numerique,WIFI_PWREN,,GPIO9 (consommateur GPIO; pas index mux explicite dans le releve),0:GPIO9; 1:RMII0_TXEN; 2:UART3_TXD; 3:PDM_DATA; 4:I2S1_DIN,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+10,GPIO numerique,NAND SPI0,1,SPI0_CS0,0:GPIO10; 1:SPI0_CS0,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+11,GPIO numerique,NAND SPI0,1,SPI0_HOLD,0:GPIO11; 1:SPI0_HOLD,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+12,GPIO numerique,NAND SPI0,1,SPI0_DIN,0:GPIO12; 1:SPI0_DIN,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+13,GPIO numerique,NAND SPI0,1,SPI0_SCLK,0:GPIO13; 1:SPI0_SCLK,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+14,GPIO numerique,NAND SPI0,1,SPI0_WP,0:GPIO14; 1:SPI0_WP,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+15,GPIO numerique,NAND SPI0,1,SPI0_DOUT,0:GPIO15; 1:SPI0_DOUT,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+16,GPIO numerique,Emission IR,0,GPIO16,0:GPIO16; 1:SPI1_CS0; 2:SD1_D1; 3:TWI1_SCL; 4:PWM1,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+17,GPIO numerique,Aucune affectation active identifiee,,,0:GPIO17; 1:SPI1_DIN; 2:SD1_D0; 3:TWI1_SDA; 4:PWM4,Usage et routage inconnus; aucune disponibilite garantie
+18,GPIO numerique,BUZ_EN2,,GPIO18 (consommateur GPIO; pas index mux explicite dans le releve),0:GPIO18; 1:SPI1_SCLK; 2:SD1_MCLK,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+19,GPIO numerique,mic_mute,,GPIO19 (consommateur GPIO; pas index mux explicite dans le releve),0:GPIO19; 1:SPI1_DOUT; 2:SD1_CMD,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+20,GPIO numerique,PWM retroeclairage,4,PWM3,0:GPIO20; 1:SPI1_WP; 2:SD1_D3; 3:UART2_RXD; 4:PWM3,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+21,GPIO numerique,Aucune affectation active identifiee,,,0:GPIO21; 1:SPI1_HOLD; 2:SD1_D2; 3:UART2_TXD; 4:PWM2,Usage et routage inconnus; aucune disponibilite garantie
+22,GPIO numerique,Console UART0,1,UART0_RXD,0:GPIO22; 1:UART0_RXD; 2:PWM4,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+23,GPIO numerique,Console UART0,1,UART0_TXD,0:GPIO23; 1:UART0_TXD; 2:PWM5,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+24,GPIO numerique,Ecran RGB,4,RGB_D20,0:GPIO24; 1:UART1_RXD; 2:SPI2_CS0; 3:PWM3; 4:RGB_D20,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+25,GPIO numerique,Ecran RGB,4,RGB_D21,0:GPIO25; 1:UART1_TXD; 2:SPI2_SCLK; 3:PWM2; 4:RGB_D21,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+26,GPIO numerique,Ecran RGB,4,RGB_D22,0:GPIO26; 1:UART1_CTS; 2:SPI2_DIN; 3:PWM0; 4:RGB_D22,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+27,GPIO numerique,Ecran RGB,4,RGB_D23,0:GPIO27; 1:UART1_RTS; 2:SPI2_DOUT; 3:PWM5; 4:RGB_D23,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+28,GPIO numerique,Ecran RGB,4,RGB_D19,0:GPIO28; 1:UART2_RXD; 2:PWM1; 3:SPI2_CS1; 4:RGB_D19,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+29,GPIO numerique,Ecran RGB,4,RGB_D18,0:GPIO29; 1:UART2_TXD; 2:PWM3; 3:SPI1_CS1; 4:RGB_D18,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+30,GPIO numerique,Tactile I2C0,1,TWI0_SCL,0:GPIO30; 1:TWI0_SCL,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+31,GPIO numerique,Tactile I2C0,1,TWI0_SDA,0:GPIO31; 1:TWI0_SDA,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+32,GPIO numerique,Reset LCD,0,GPIO32,0:GPIO32; 1:TWI1_SCL,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+33,GPIO numerique,Aucune affectation active identifiee,,,0:GPIO33; 1:TWI1_SDA,Usage et routage inconnus; aucune disponibilite garantie
+34,GPIO numerique,Ecran RGB,1,RGB_VOGATE,0:GPIO34; 1:RGB_VOGATE; 2:MPU_RD,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+35,GPIO numerique,Ecran RGB,1,RGB_VOVSYNC,0:GPIO35; 1:RGB_VOVSYNC; 2:MPU_A0,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+36,GPIO numerique,Ecran RGB,1,RGB_VOHSYNC,0:GPIO36; 1:RGB_VOHSYNC; 2:MPU_CS,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+37,GPIO numerique,Ecran RGB,1,RGB_VOPCLK,0:GPIO37; 1:RGB_VOPCLK; 2:MPU_WR,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+38,GPIO numerique,Ecran RGB,1,RGB_D0,0:GPIO38; 1:RGB_D0; 2:MPU_D0,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+39,GPIO numerique,Ecran RGB,1,RGB_D1,0:GPIO39; 1:RGB_D1; 2:MPU_D1,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+40,GPIO numerique,Ecran RGB,1,RGB_D2,0:GPIO40; 1:RGB_D2; 2:MPU_D2,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+41,GPIO numerique,Ecran RGB,1,RGB_D3,0:GPIO41; 1:RGB_D3; 2:MPU_D3,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+42,GPIO numerique,Ecran RGB,1,RGB_D4,0:GPIO42; 1:RGB_D4; 2:MPU_D4,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+43,GPIO numerique,Ecran RGB,1,RGB_D5,0:GPIO43; 1:RGB_D5; 2:MPU_D5,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+44,GPIO numerique,Ecran RGB,1,RGB_D6,0:GPIO44; 1:RGB_D6; 2:MPU_D6,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+45,GPIO numerique,Ecran RGB,1,RGB_D7,0:GPIO45; 1:RGB_D7; 2:MPU_D7,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+46,GPIO numerique,Ecran RGB,1,RGB_D8,0:GPIO46; 1:RGB_D8; 2:MPU_D8; 3:TWI2_SCL,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+47,GPIO numerique,Ecran RGB,1,RGB_D9,0:GPIO47; 1:RGB_D9; 2:MPU_D9; 3:TWI2_SDA,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+48,GPIO numerique,Ecran RGB,1,RGB_D10,0:GPIO48; 1:RGB_D10; 2:MPU_D10; 3:JTAG_RSTN,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+49,GPIO numerique,Ecran RGB,1,RGB_D11,0:GPIO49; 1:RGB_D11; 2:MPU_D11; 3:JTAG_TDI,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+50,GPIO numerique,Ecran RGB,1,RGB_D12,0:GPIO50; 1:RGB_D12; 2:MPU_D12; 3:JTAG_TMS; 4:I2S1_LRCLK,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+51,GPIO numerique,Ecran RGB,1,RGB_D13,0:GPIO51; 1:RGB_D13; 2:MPU_D13; 3:JTAG_TCLK; 4:I2S1_BCLK,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+52,GPIO numerique,Ecran RGB,1,RGB_D14,0:GPIO52; 1:RGB_D14; 2:MPU_D14; 3:JTAG_RTCK; 4:I2S1_MCLK,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+53,GPIO numerique,Ecran RGB,1,RGB_D15,0:GPIO53; 1:RGB_D15; 2:MPU_D15; 3:JTAG_TDO; 4:I2S1_DIN,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+54,GPIO numerique,Ecran RGB,1,RGB_D16,0:GPIO54; 1:RGB_D16; 2:MPU_D16; 3:PDM_CLK; 4:TWI3_SCL,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+55,GPIO numerique,Ecran RGB,1,RGB_D17,0:GPIO55; 1:RGB_D17; 2:MPU_D17; 3:PDM_DATA; 4:TWI3_SDA,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+56,GPIO numerique,Aucune affectation active identifiee,,,0:GPIO56; 1:CSI0_SCLK; 2:UART3_RXD,Usage et routage inconnus; aucune disponibilite garantie
+57,GPIO numerique,Aucune affectation active identifiee,,,0:GPIO57; 1:CSI0_PCLK; 2:UART3_TXD,Usage et routage inconnus; aucune disponibilite garantie
+58,GPIO numerique,Aucune affectation active identifiee,,,0:GPIO58; 1:CSI0_HSYNC; 2:RMII1_MDIO; 3:SD2_D1,Usage et routage inconnus; aucune disponibilite garantie
+59,GPIO numerique,Aucune affectation active identifiee,,,0:GPIO59; 1:CSI0_VSYNC; 2:RMII1_MDC; 3:SD2_D0,Usage et routage inconnus; aucune disponibilite garantie
+60,GPIO numerique,Aucune affectation active identifiee,,,0:GPIO60; 1:CSI0_D0; 2:RMII1_RXER; 3:SD2_MCLK,Usage et routage inconnus; aucune disponibilite garantie
+61,GPIO numerique,Aucune affectation active identifiee,,,0:GPIO61; 1:CSI0_D1; 2:RMII1_RXDV; 3:SD2_CMD,Usage et routage inconnus; aucune disponibilite garantie
+62,GPIO numerique,Bouton F1 haut,,GPIO62 (consommateur GPIO; pas index mux explicite dans le releve),0:GPIO62; 1:CSI0_D2; 2:RMII1_RXD0; 3:SD2_D3,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+63,GPIO numerique,Bouton F2 milieu,,GPIO63 (consommateur GPIO; pas index mux explicite dans le releve),0:GPIO63; 1:CSI0_D3; 2:RMII1_RXD1; 3:SD2_D2,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+64,GPIO numerique,Bouton F3 bas,,GPIO64 (consommateur GPIO; pas index mux explicite dans le releve),0:GPIO64; 1:CSI0_D4; 2:OPCLK1; 3:TWI2_SCL; 4:I2S1_LRCLK,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+65,GPIO numerique,Relais 1 KC_CTL1,,GPIO65 (consommateur GPIO; pas index mux explicite dans le releve),0:GPIO65; 1:CSI0_D5; 2:RMII1_TXD0; 3:TWI2_SDA; 4:I2S1_BCLK,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+66,GPIO numerique,Relais 2 KC_CTL2,,GPIO66 (consommateur GPIO; pas index mux explicite dans le releve),0:GPIO66; 1:CSI0_D6; 2:RMII1_TXD1; 3:PDM_CLK; 4:I2S1_MCLK,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+67,GPIO numerique,Relais 3 KC_CTL3,,GPIO67 (consommateur GPIO; pas index mux explicite dans le releve),0:GPIO67; 1:CSI0_D7; 2:RMII1_TXEN; 3:PDM_DATA; 4:I2S1_DIN,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+68,GPIO numerique,Reset Goodix,,GPIO68 (consommateur GPIO; pas index mux explicite dans le releve),0:GPIO68; 1:CSI1_SCLK; 2:SD0_D2; 3:SPI2_CS0,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+69,GPIO numerique,IRQ Goodix,,GPIO69 (consommateur GPIO; pas index mux explicite dans le releve),0:GPIO69; 1:CSI1_PCLK; 2:SD0_D3; 3:SPI2_HOLD,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+70,GPIO numerique,Bluetooth UART1,4,UART1_RXD,0:GPIO70; 1:CSI1_HSYNC; 2:SD0_D4; 3:SPI2_DIN; 4:UART1_RXD,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+71,GPIO numerique,Bluetooth UART1,4,UART1_TXD,0:GPIO71; 1:CSI1_VSYNC; 2:SD0_CMD; 3:SPI2_SCLK; 4:UART1_TXD,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+72,GPIO numerique,Bluetooth UART1,4,UART1_CTS,0:GPIO72; 1:CSI1_D0; 2:SD0_D5; 3:SPI2_WP; 4:UART1_CTS,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+73,GPIO numerique,Bluetooth UART1,4,UART1_RTS,0:GPIO73; 1:CSI1_D1; 2:SD0_CLK; 3:SPI2_DOUT; 4:UART1_RTS,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+74,GPIO numerique,Aucune affectation active identifiee,,,0:GPIO74; 1:CSI1_D2; 2:SD0_D6; 3:RGB_D23; 4:SPI2_CS1,Usage et routage inconnus; aucune disponibilite garantie
+75,GPIO numerique,BT_WAKE_HOST,,GPIO75 (consommateur GPIO; pas index mux explicite dans le releve),0:GPIO75; 1:CSI1_D3; 2:SD0_D7; 3:RGB_D22; 4:I2S0_DIN,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+76,GPIO numerique,Aucune affectation active identifiee,,,0:GPIO76; 1:CSI1_D4; 2:SD0_D1; 3:RGB_D21; 4:I2S0_LRCLK,Usage et routage inconnus; aucune disponibilite garantie
+77,GPIO numerique,BT_RST_N,,GPIO77 (consommateur GPIO; pas index mux explicite dans le releve),0:GPIO77; 1:CSI1_D5; 2:SD0_D0; 3:RGB_D20; 4:I2S0_BCLK,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+78,GPIO numerique,Reset Wi-Fi,0,GPIO78,0:GPIO78; 1:CSI1_D6; 2:TWI2_SCL; 3:RGB_D19; 4:I2S0_MCLK,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+79,GPIO numerique,Voyant bouton 3,,GPIO79 (consommateur GPIO; pas index mux explicite dans le releve),0:GPIO79; 1:CSI1_D7; 2:TWI2_SDA; 3:RGB_D18; 4:I2S0_DOUT,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+80,Non pris en charge,Aucune affectation active identifiee,,,,Ne pas compter comme GPIO disponible; table du pilote non prise en charge
+81,Non pris en charge,Aucune affectation active identifiee,,,,Ne pas compter comme GPIO disponible; table du pilote non prise en charge
+82,GPIO numerique,Aucune affectation active identifiee,,,0:GPIO82; 1:PWM0; 2:SPI0_CS1; 3:SPI1_CS1,Usage et routage inconnus; aucune disponibilite garantie
+83,GPIO numerique,CS configuration serie LCD par GPIO,0,GPIO83,0:GPIO83; 1:TWI2_SCL; 2:SPI2_CS0; 3:UART2_RXD; 4:I2S1_LRCLK,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+84,GPIO numerique,CLK configuration serie LCD par GPIO,0,GPIO84,0:GPIO84; 1:TWI2_SDA; 2:SPI2_SCLK; 3:UART2_TXD; 4:I2S1_BCLK,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+85,GPIO numerique,Voyant bouton 2,,GPIO85 (consommateur GPIO; pas index mux explicite dans le releve),0:GPIO85; 1:TWI3_SCL; 2:SPI2_DIN; 3:UART3_RXD; 4:I2S1_MCLK,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+86,GPIO numerique,MOSI configuration serie LCD par GPIO,0,GPIO86,0:GPIO86; 1:TWI3_SDA; 2:SPI2_DOUT; 3:UART3_TXD; 4:I2S1_DIN,Pas de correspondance exhaustive numero de patte/pastille; voir documentation
+87,Non pris en charge,Aucune affectation active identifiee,,,,Ne pas compter comme GPIO disponible; table du pilote non prise en charge
+88,Non pris en charge,Aucune affectation active identifiee,,,,Ne pas compter comme GPIO disponible; table du pilote non prise en charge
+89,Non pris en charge,Aucune affectation active identifiee,,,,Ne pas compter comme GPIO disponible; table du pilote non prise en charge
+90,Non pris en charge,Aucune affectation active identifiee,,,,Ne pas compter comme GPIO disponible; table du pilote non prise en charge
+91,Non pris en charge,Aucune affectation active identifiee,,,,Ne pas compter comme GPIO disponible; table du pilote non prise en charge
+92,Non pris en charge,Aucune affectation active identifiee,,,,Ne pas compter comme GPIO disponible; table du pilote non prise en charge
+93,Non pris en charge,Aucune affectation active identifiee,,,,Ne pas compter comme GPIO disponible; table du pilote non prise en charge
+94,Non pris en charge,Aucune affectation active identifiee,,,,Ne pas compter comme GPIO disponible; table du pilote non prise en charge
+95,Entree MIC/GPI seulement,Aucune affectation active identifiee,,,0:MIC_P; 1:GPI,Presence physique et routage inconnus; pas une sortie GPIO
+96,Entree MIC/GPI seulement,Aucune affectation active identifiee,,,0:MIC_N; 1:GPI,Presence physique et routage inconnus; pas une sortie GPIO

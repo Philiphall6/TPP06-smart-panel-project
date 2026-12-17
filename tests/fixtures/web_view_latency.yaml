@@ -1,0 +1,16 @@
+# Include with web_view_host.yaml; no physical display, relay or HA.
+esphome:
+  includes:
+    - web_view_latency.h
+  on_boot:
+    - priority: -200
+      then:
+        - lambda: |-
+            lv_display_set_flush_cb(id(mobile_ui).get_disp(), web_view_latency::flush);
+        - delay: 2s
+        - lambda: id(tpp06_web_view).open();
+        - delay: 15s
+        - lambda: |-
+            id(tpp06_web_view).close();
+            std::printf("PERF_DONE %u\n", web_view_latency::flushes);
+            std::exit(0);
