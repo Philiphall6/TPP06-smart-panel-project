@@ -70,6 +70,13 @@ Le 17 décembre : suite locale **494 tests, aucune erreur, 11 ignorés** sous
 ainsi que des services `123` et `321`. Ces deux derniers exécutent uniquement
 `--key-map` sous QEMU pour vérifier leur déclaration, sans accès matériel.
 
+Le service `123` a ensuite été installé sur le panneau de référence par le
+parcours journalisé, avec sauvegardes, diagnostic Linux et reboot séparé.
+Le service actif, ses empreintes, le contrat V2 et l’API ESPHome 12.1 ont été
+vérifiés. Le propriétaire a confirmé le retour de l’interface et des trois
+boutons physiques. La variante `321`, les pertes réseau et l’endurance ne sont
+pas qualifiées par cet essai.
+
 - Suite de régression sous ESPHome 2026.12.1 : préférences, GPIO simulés, relais,
   service, superviseur, Wi-Fi, gestes/rendu VNC, outils et transactions d’assistant.
 - Compilations ARMv5TE statiques des configurations synthétiques avec VNC et
