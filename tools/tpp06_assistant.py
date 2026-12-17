@@ -383,7 +383,8 @@ class Assistant:
         self.ttk.Label(frame, text=warning, wraplength=660).grid(row=1, column=0, columnspan=3, pady=12, sticky="w")
         values = {}
         row = 2
-        defaults = {"parent": self.backup_parent, "artifacts": self.tools_dir, "image": resources.bundled_logo()}
+        defaults = {"parent": self.backup_parent, "artifacts": self.tools_dir, "image": resources.bundled_logo(),
+                    "key_map": "123", "service": resources.bundled_service()}
         for key, label, kind in fields:
             value = self.tk.StringVar(value=defaults.get(key, ""))
             values[key] = value
@@ -547,7 +548,8 @@ class Assistant:
                                      "Une intention déjà enregistrée interdit de répéter la demande, même si la réponse a été perdue. "
                                      "Aucun retour automatique Tuya. Après le démarrage, contrôler le journal et tester physiquement les trois boutons."),
             "relay-update": ("Mettre à jour le service Linux installé",
-                             [workspace, ("service", "Service relais candidat ARMv5", "file")],
+                             [workspace, ("service", "Service relais candidat ARMv5", "file"),
+                              ("key_map", "Ordre F1/F2/F3 : 123 ou 321 selon votre matériel", "text")],
                              "Service relais V2 déjà installé uniquement. Sauvegardes privées et contrôle Linux avant remplacement. "
                              "Aucun arrêt du service ni reboot ici. Après interruption : contrôler le journal, ne pas rejouer. "
                              "Présence avec récupération UART requise ; aucune OTA en parallèle."),
@@ -632,7 +634,8 @@ class Assistant:
                     return update.inspect(session, data["journal"])
                 if action == "relay-update-reboot":
                     return update.reboot(session, data["journal"], confirmed_on_site=data["confirmed_on_site"])
-                return update.install(session, data["parent"], data["service"], confirmed_on_site=data["confirmed_on_site"])
+                return update.install(session, data["parent"], data["service"], confirmed_on_site=data["confirmed_on_site"],
+                                      key_map=data.get("key_map", "123"))
             if action == "reboot":
                 return jobs.reboot_prepared(session, data["journal"])
             if action == "logo":

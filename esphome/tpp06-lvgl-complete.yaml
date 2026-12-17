@@ -1,8 +1,7 @@
 # Modèle complet portable. Compiler dans ESPHome Device Builder sur HA.
 # Aucun Wi-Fi, mot de passe, adresse IP ou appareil personnel n'est inclus.
 # Garder l'identité et les clés de votre installation lors d'une mise à jour.
-# Préparation v0.2 : branche de qualification, PAS une release stable figée.
-# Pour la production, utiliser le tag de la dernière release validée.
+# Imports figés sur le tag de la release. Lire ses limites matérielles.
 
 # [TPP06] 01 — PERSONNALISATION : noms, entités HA, matériel et couleurs
 substitutions:
@@ -25,7 +24,7 @@ substitutions:
 packages:
   release:
     url: https://github.com/Philiphall6/TPP06-smart-panel-project
-    ref: prepare-v0.2-esphome-2026.12
+    ref: v0.2.0
     files:
       - esphome/tpp06-lvgl-modern.yaml
       - esphome/packages/local-relays-experimental.yaml
@@ -48,7 +47,7 @@ external_components:
   - source:
       type: git
       url: https://github.com/Philiphall6/TPP06-smart-panel-project
-      ref: prepare-v0.2-esphome-2026.12
+      ref: v0.2.0
       path: esphome-components
     refresh: never
     components:
@@ -81,5 +80,5 @@ tpp06_local_relays:
 
 # [TPP06] BUILDER : modèle public proposé à l'import
 dashboard_import:
-  package_import_url: github://Philiphall6/TPP06-smart-panel-project/esphome/tpp06-lvgl-complete.yaml@prepare-v0.2-esphome-2026.12
+  package_import_url: github://Philiphall6/TPP06-smart-panel-project/esphome/tpp06-lvgl-complete.yaml@v0.2.0
   import_full_config: true

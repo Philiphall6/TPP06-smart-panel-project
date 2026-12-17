@@ -1,9 +1,9 @@
-# Préparation v0.2 — ESPHome 2026.12, assistant et contrôles locaux
+# v0.2 — ESPHome 2026.12, assistant et contrôles locaux
 
-Qualification du 16 décembre 2026 sur les sources de développement. Référence
-amont : [ESPHome 2026.12.0](https://github.com/esphome/esphome/releases/tag/2026.12.0).
-Ce document ne constitue pas l’annonce d’une release stable ni une validation
-de toutes les variantes TPP06. Aucun programme de test n’a été envoyé au panneau.
+Qualification initiale du 16 décembre 2026, prolongée le 17 sous
+[ESPHome 2026.12.1](https://github.com/esphome/esphome/releases/tag/2026.12.1).
+Ce document ne certifie pas toutes les variantes TPP06. Aucun programme
+synthétique de test n’a été envoyé au panneau.
 
 ## Corrections de compatibilité
 
@@ -32,7 +32,7 @@ de toutes les variantes TPP06. Aucun programme de test n’a été envoyé au pa
 | VNC / tableau de bord HA | Ouverture par le logo ou la commande HA, ligne de retour locale, optimisations de rendu et gestes tactiles. Serveur VNC séparé requis. |
 | Bouton supérieur | Package optionnel pour ouvrir les paramètres et revenir à l’interface ; vérifier la touche de sa variante. |
 | Wi-Fi | Commande temporaire ON/OFF et retour ON au redémarrage, sous réserve d’installer le service Linux correspondant. |
-| Assistant FR/EN | Version de préparation `0.2.0-dev`, contrôle des exécutables et parcours séparé de migration relais. |
+| Assistant FR/EN | `0.2.0`, contrôle des exécutables, migration et mise à jour distinctes du service relais installé. |
 
 Les vues VNC et le bouton supérieur sont des options explicites du YAML public,
 pas des changements imposés aux utilisateurs. Le modèle public reste en
@@ -65,7 +65,12 @@ entrer dans le ZIP. Aucune clé utilisateur ni firmware personnel n’est distri
 
 ## Vérifications réalisées et reproductibles
 
-- Suite de régression sous ESPHome 2026.12.0 : préférences, GPIO simulés, relais,
+Le 17 décembre : suite locale **494 tests, aucune erreur, 11 ignorés** sous
+2026.12.1. Compilations complètes des deux backends avec VNC et bouton supérieur,
+ainsi que des services `123` et `321`. Ces deux derniers exécutent uniquement
+`--key-map` sous QEMU pour vérifier leur déclaration, sans accès matériel.
+
+- Suite de régression sous ESPHome 2026.12.1 : préférences, GPIO simulés, relais,
   service, superviseur, Wi-Fi, gestes/rendu VNC, outils et transactions d’assistant.
 - Compilations ARMv5TE statiques des configurations synthétiques avec VNC et
   bouton supérieur, pour les backends `direct` et `linux_service`.
@@ -89,9 +94,9 @@ Le générateur emploie des identifiants fictifs publics, une adresse de
 documentation et des relais désactivés. **Ne jamais installer ces résultats.**
 Les tests graphiques et ceux nécessitant un accès distant restent optionnels ;
 un test ignoré n’est pas un test matériel réussi. La CI ajoute des contrôles
-sur ESPHome 2026.11.2 et 2026.12.0 ; son résultat doit être consulté séparément.
+sur ESPHome 2026.11.2 et 2026.12.1 ; son résultat doit être consulté séparément.
 
-## Avant la release stable
+## Qualification à poursuivre selon l’installation
 
 - Qualifier le candidat 2026.12 sur le vrai noyau, puis les trois appuis et
   voyants, l’API HA, la veille/réveil et une OTA complète.
@@ -101,11 +106,12 @@ sur ESPHome 2026.11.2 et 2026.12.0 ; son résultat doit être consulté séparé
   horizontal et le retour local lors d’une coupure du serveur VNC.
 - Tester l’assistant sur Windows réel et le parcours neuf de bout en bout.
 - Vérifier la marge de stockage et les sauvegardes avant chaque migration.
-- Figer les imports sur le tag retenu, fabriquer le ZIP à partir de ce tag et
-  contrôler son manifeste avant publication stable.
+- Les imports et le ZIP sont figés au tag de la release ; vérifier son manifeste
+  et son SHA-256 avant installation.
 
-Le retour communautaire mentionnant `key_map: [3, 2, 1]` reste important : le
-pilote direct permet ce réglage, mais le service indépendant actuel n’accepte
-que `[1, 2, 3]`. Ne pas appliquer la migration à une autre variante sans
-qualification de l’ordre des touches. La compilation seule ne valide ni les
-huit panneaux d’un lot ni une restauration NAND.
+Le retour communautaire mentionnant `key_map: [3, 2, 1]` est pris en charge : le
+pilote direct permet ce réglage ; le service indépendant fournit désormais des
+variantes compilées `123` et `321`, contrôlées par l’assistant. Ce choix se fait
+dans le service, pas dans le YAML client. Voir le
+[guide de mise à jour](28-service-relais-mise-a-jour.md). La compilation seule
+ne valide ni les huit panneaux d’un lot ni une restauration NAND.

@@ -373,14 +373,14 @@ class MobileConfigTests(PortableConfigTests):
 class ModernConfigTests(MobileConfigTests):
     CONFIG_FILE = "tpp06-lvgl-modern.yaml"
     PAGE_COUNT = 12
-    UI_VERSION = "0.2.0-dev"
+    UI_VERSION = "0.2.0"
     IMPORT_MARKER = "modern"
 
     def test_release_sources_are_pinned_together(self):
         self.test_local_configuration_and_diagnostics()
         config = yaml_util.load_yaml(CORE.config_path)
-        self.assertEqual(config["external_components"][0]["source"]["ref"], "prepare-v0.2-esphome-2026.12")
-        self.assertTrue(config["dashboard_import"]["package_import_url"].endswith("@prepare-v0.2-esphome-2026.12"))
+        self.assertEqual(config["external_components"][0]["source"]["ref"], "v0.2.0")
+        self.assertTrue(config["dashboard_import"]["package_import_url"].endswith("@v0.2.0"))
 
     def test_glass_status_and_weather_layout(self):
         self.test_local_configuration_and_diagnostics()

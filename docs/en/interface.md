@@ -18,6 +18,13 @@ at the top right. No duplicate Wi-Fi text below weather and no fictional battery
 The Wi-Fi icon reflects the Linux link, not Internet availability.
 Public previews contain fictional values, not private panel captures.
 
+Weather is re-read from Home Assistant on screen wake, on API reconnect and
+every 15 minutes while the screen stays awake. No extra reads are requested
+while asleep; existing HA subscriptions remain active. Unchanged values are
+returned too. Only receiving them resets display freshness: waking without HA
+does not make old values fresh. This reads HA's cache, not the weather provider.
+The age measures receipt by the panel, not the provider's observation time.
+
 ## Settings and entities
 
 - Remembered brightness/sleep preferences; sleep defaults to **Never** until

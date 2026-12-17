@@ -27,11 +27,13 @@ ASSISTANT_RUNTIME = {name for name in ASSISTANT_FILES
                      if not name.startswith(("tests/", "docs/")) and Path(name).name not in OMIT_TOOLS}
 INSTALL_GUIDES = {"docs/fr/21-assistant-ordinateur.md", "docs/en/21-assistant-ordinateur.md",
                   "docs/fr/19-ssh-dropbear.md"}
+OPTIONAL_GUIDES = {"docs/fr/27-vnc-home-assistant.md", "docs/en/27-vnc-home-assistant.md",
+                   "docs/fr/28-service-relais-mise-a-jour.md"}
 
 
 def include(name, runtime=None):
     runtime = ASSISTANT_RUNTIME if runtime is None else runtime
-    return name in runtime or name in INSTALL_GUIDES or name == "esphome/tpp06-lvgl-complete.yaml"
+    return name in runtime or name in INSTALL_GUIDES | OPTIONAL_GUIDES or name == "esphome/tpp06-lvgl-complete.yaml"
 
 
 def tagged_runtime(source):
@@ -154,7 +156,7 @@ omitted document links open online. Runtime sources are unchanged.
 """
 
 
-def build(directory, tag):
+def build(directory, tag, relay_directory=None):
     if not re.fullmatch(r"v\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?", tag):
         raise ValueError("Provide an explicit version tag")
     commit = subprocess.check_output(["git", "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}"], cwd=ROOT, text=True).strip()
@@ -167,6 +169,31 @@ def build(directory, tag):
         if required not in selected:
             raise ValueError("Missing required file: " + required)
     selected["README.md"] = readme(tag).encode()
+    generated = ["README.md", "PACKAGE-CONTENTS.json"]
+    if relay_directory is not None:
+        from tpp06_relay_contract import check, check_preflight, service_key_map
+        relay_directory = Path(relay_directory)
+        for mapping in ("123", "321"):
+            folder = relay_directory / mapping
+            binary, meta = folder / "tpp06-relay-service", folder / "build.json"
+            if any(not p.is_file() or p.is_symlink() for p in (binary, meta)):
+                raise ValueError("Missing or symlinked public service build")
+            record = json.loads(meta.read_text())
+            report = check(binary, "service")
+            if (record.get("source_commit") != commit or record.get("worktree_modified") is not False or
+                    record.get("key_map") != mapping or service_key_map(binary) != mapping or
+                    record.get("contract") != report or check_preflight(binary)["sha256"] != report["sha256"]):
+                raise ValueError("Service build provenance or mapping mismatch")
+            for path in (binary, meta):
+                name = "device/relay-service/" + mapping + "/" + path.name
+                selected[name] = path.read_bytes()
+                generated.append(name)
+        selected["README.md"] += ("\n## Services Linux inclus / Bundled Linux services\n\n"
+            "`device/relay-service/123/` : ordre F1/F2/F3 → relais 1/2/3 (défaut).\n"
+            "`device/relay-service/321/` : ordre inversé F1/F2/F3 → relais 3/2/1.\n"
+            "Ne pas choisir 321 sans validation du câblage. Ces fichiers ne sont PAS des OTA ESPHome.\n"
+            "[Mise à jour du service, assistant et commandes manuelles](docs/fr/28-service-relais-mise-a-jour.md) · "
+            "[Tutoriel VNC / Home Assistant](docs/fr/27-vnc-home-assistant.md)\n").encode()
     kept = set(selected)
     rewritten = []
     for name, data in list(selected.items()):
@@ -181,7 +208,7 @@ def build(directory, tag):
                 rewritten.append(name)
             selected[name] = updated
     manifest = {"format": 1, "tag": tag, "source_commit": commit,
-                "generated": ["README.md", "PACKAGE-CONTENTS.json"], "documentation_links_rewritten": rewritten,
+                "generated": generated, "documentation_links_rewritten": rewritten,
                 "omitted": ["tests", "media", "esphome-components", "esphome/packages", "other YAML templates", "docs/archive", "docs/releases", "legacy guides", "maintainer utilities"],
                 "sha256": {name: hashlib.sha256(data).hexdigest() for name, data in sorted(selected.items())}}
     selected["PACKAGE-CONTENTS.json"] = (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode()
@@ -209,5 +236,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tag")
     parser.add_argument("output", type=Path)
+    parser.add_argument("--relay-dir", type=Path, help="Clean tagged builds in 123/ and 321/; no personal firmware")
     args = parser.parse_args()
-    print(build(args.output, args.tag))
+    print(build(args.output, args.tag, args.relay_dir))

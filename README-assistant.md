@@ -1,14 +1,14 @@
-# Assistant TPP06 — préparation v0.2
+# Assistant TPP06 — installation et maintenance
 
-La version de développement `0.2.0-dev` accompagne la qualification ESPHome
-2026.12. Le contrôle de programme distingue maintenant les backends relais
+La version incluse dans la [dernière release](https://github.com/Philiphall6/TPP06-smart-panel-project/releases/latest)
+accompagne le projet ESPHome. Le contrôle de programme distingue les backends relais
 `direct` et `linux_service`, et la présence du diagnostic Linux sans GPIO.
 Il n'exécute rien et ne refuse pas un programme pour son seul numéro ESPHome.
 Un résultat conforme ne certifie pas le matériel : un client `linux_service`
 exige un service compatible déjà installé, pas seulement une OTA d'interface.
 L'onglet « Relais locaux » regroupe les étapes séparées et leurs confirmations.
 Il comprend aussi **Mettre à jour le service Linux installé**, son contrôle et
-son reboot séparé. La [procédure manuelle](docs/fr/21-assistant-ordinateur.md#mettre-à-jour-un-service-linux-déjà-installé)
+son reboot séparé. La [procédure manuelle et le choix 123/321](docs/fr/28-service-relais-mise-a-jour.md)
 emploie le même code et les mêmes vérifications, sans fenêtre. Aucun service
 Wi-Fi/SSH, YAML ou réglage personnel n’est remplacé par cette opération relais V2.
 Les parcours Windows réel et panneau neuf restent à qualifier.

@@ -107,3 +107,9 @@ Unknown existing files are preserved and refused, never silently replaced.
 def bundled_logo():
     path = PROJECT_ROOT / "assets" / "boot-logo" / LOGO_NAME
     return str(path) if path.is_file() else ""
+
+
+def bundled_service():
+    """Default 123 variant only; never infer wiring from a panel name."""
+    path = PROJECT_ROOT / "device" / "relay-service" / "123" / "tpp06-relay-service"
+    return str(path) if path.is_file() and not path.is_symlink() else ""

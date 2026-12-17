@@ -113,7 +113,7 @@ class GuidedRelayTests(unittest.TestCase):
         self.app.operation_form.return_value = {"parent": "private", "service": "daemon", "confirmed_on_site": True}
         with patch.object(update, "install", return_value={}) as install, patch.object(update, "reboot") as reboot:
             self.app.operation("relay-update")
-        install.assert_called_once_with("mocked-session", "private", "daemon", confirmed_on_site=True)
+        install.assert_called_once_with("mocked-session", "private", "daemon", confirmed_on_site=True, key_map="123")
         reboot.assert_not_called()
         self.app.operation_form.return_value = {"journal": "record"}
         with patch.object(update, "inspect", return_value={}) as inspect:

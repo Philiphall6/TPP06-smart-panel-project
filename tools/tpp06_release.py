@@ -1,3 +1,3 @@
-"""Public development version; not a claim of hardware qualification."""
-VERSION = "0.2.0-dev"
-ESPHOME_VALIDATED = "2026.12.0"
+"""Public release version; not a claim of universal hardware qualification."""
+VERSION = "0.2.0"
+ESPHOME_VALIDATED = "2026.12.1"

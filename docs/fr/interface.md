@@ -21,6 +21,14 @@ Le Wi-Fi n’est pas répété sous la météo. Son icône reflète la liaison L
 pas la présence d’Internet. Aucune batterie fictive n’est affichée.
 L’aperçu public utilise des données fictives ; ce n’est pas une capture du panneau.
 
+La météo est relue dans Home Assistant au réveil de l’écran, à la reconnexion
+API et toutes les 15 minutes si l’écran reste allumé. Aucune lecture supplémentaire
+n’est demandée en veille ; les abonnements HA existants restent actifs.
+Les valeurs inchangées sont aussi renvoyées. Seule leur réception remet à zéro
+le délai d’affichage : un réveil sans HA ne rend pas les anciennes valeurs fraîches.
+Il s’agit du cache HA, pas d’une actualisation forcée du fournisseur météo.
+Le délai mesure la réception par le panneau, pas la date de mesure du fournisseur.
+
 ## Paramètres et entités
 
 - Luminosité et veille avec préférences mémorisées. Veille sur **Jamais** par

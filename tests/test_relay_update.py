@@ -64,7 +64,8 @@ class RelayUpdateTests(unittest.TestCase):
             path.write_bytes(data)
             path.chmod(update.MODIFIED.get(name, 0o755 if name == "launcher" else 0o700))
         candidate = parent / "candidate-service"
-        candidate.write_bytes(old + b"different build")
+        candidate.write_bytes(synthetic(contract=contract.SERVICE, contract_section=".tpp06.service",
+                                        preflight=contract.PREFLIGHT, key_map=b"TPP06_RELAY_KEY_MAP_V1:123\0"))
         return parent, session, candidate
 
     def install(self, session=None, parent=None, candidate=None, confirmed=True):
@@ -136,6 +137,7 @@ class RelayUpdateTests(unittest.TestCase):
 
     def test_invalid_candidate_or_runtime_check_never_replaces_active_files(self):
         before = {name: self.session.path(path).read_bytes() for name, path in update.FIXED.items()}
+        candidate = self.candidate.read_bytes()
         self.candidate.write_bytes(synthetic(contract=contract.CLIENT_ACTIVE))
         with self.assertRaises(jobs.AssistantError):
             self.install()
@@ -144,13 +146,29 @@ class RelayUpdateTests(unittest.TestCase):
         with self.assertRaises(jobs.AssistantError):
             self.install()
         self.assertEqual(self.session.writes, 0)
-        self.candidate.write_bytes(before["service"] + b"new")
+        self.candidate.write_bytes(candidate)
         self.session.probe_rc = 1
         with self.assertRaises(OSError):
             self.install()
         for name, data in before.items():
             self.assertEqual(self.session.path(update.FIXED[name]).read_bytes(), data)
         self.assertTrue(self.session.path("/data/tpp06-assistant.lock").exists())
+
+    def test_wrong_mapping_or_legacy_candidate_refused_before_network(self):
+        for marker in (None, b"TPP06_RELAY_KEY_MAP_V1:321\0", b"TPP06_RELAY_KEY_MAP_V1:113\0"):
+            self.candidate.write_bytes(synthetic(contract=contract.SERVICE, contract_section=".tpp06.service",
+                                                preflight=contract.PREFLIGHT, key_map=marker))
+            with self.assertRaises(jobs.AssistantError):
+                self.install()
+        self.assertFalse(self.session.scripts)
+        self.assertEqual(self.session.writes, 0)
+
+    def test_inverted_variant_requires_explicit_matching_choice(self):
+        self.candidate.write_bytes(synthetic(contract=contract.SERVICE, contract_section=".tpp06.service",
+                                            preflight=contract.PREFLIGHT, key_map=b"TPP06_RELAY_KEY_MAP_V1:321\0"))
+        result = update.install(self.session, self.parent, self.candidate, confirmed_on_site=True, key_map="321")
+        self.assertEqual(result["etat"], "update-awaiting-reboot")
+        self.assertEqual(self.session.reboots, 0)
 
     def test_service_unavailable_and_pending_update_reject_new_install(self):
         self.session.ready = False

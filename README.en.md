@@ -1,14 +1,14 @@
 # TPP06 — local ESPHome + LVGL
 
-**v0.2 preparation:** [ESPHome 2026.12 compatibility, desktop assistant, VNC and local relays](docs/en/26-esphome-2026-12-compatibility.md).
-This development branch is not a stable release; the listed hardware checks remain required.
+[Compatibility and hardware qualification limits](docs/en/26-esphome-2026-12-compatibility.md) ·
+[VNC setup guide and HA add-on link](docs/en/27-vnc-home-assistant.md).
 
 [![Total asset downloads across all releases](https://img.shields.io/github/downloads/Philiphall6/TPP06-smart-panel-project/total?label=total%20downloads)](https://github.com/Philiphall6/TPP06-smart-panel-project/releases)
 
 **[Latest release: version, changes and limitations](https://github.com/Philiphall6/TPP06-smart-panel-project/releases/latest)** ·
 [Release history](https://github.com/Philiphall6/TPP06-smart-panel-project/releases)
 
-[Complete “Latest” release: ESPHome + included FR/EN assistant 0.1.0-rc3](https://github.com/Philiphall6/TPP06-smart-panel-project/releases/tag/v0.1.9-rc2)
+[Complete “Latest” release: ESPHome + included FR/EN assistant](https://github.com/Philiphall6/TPP06-smart-panel-project/releases/latest)
 — one installation ZIP includes the assistant, required Linux scripts, a single
 ESPHome YAML, the public boot logo and setup instructions. ESPHome fetches
 drivers and pages from the pinned GitHub source; no driver folder to copy into HA.

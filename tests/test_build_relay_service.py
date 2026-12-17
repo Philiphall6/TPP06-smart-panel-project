@@ -10,6 +10,15 @@ import build_relay_service as build
 
 
 class RelayBuildTests(unittest.TestCase):
+    def test_mapping_is_a_strict_permutation_before_building(self):
+        for value in ("", "113", "012", "1234", "1,2,3", "123;reboot", None):
+            with self.subTest(value=value), patch.object(build.subprocess, "run") as run:
+                with self.assertRaises(ValueError):
+                    build.build("absent", "absent", value)
+                run.assert_not_called()
+        for value in ("123", "132", "213", "231", "312", "321"):
+            self.assertEqual(build.parse_key_map(value), value)
+
     def test_existing_binary_metadata_or_symlink_never_invokes_compiler(self):
         for name in ("tpp06-relay-service", "SHA256SUMS.txt", "build.json"):
             with self.subTest(name=name), tempfile.TemporaryDirectory() as folder:

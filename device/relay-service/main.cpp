@@ -5,6 +5,7 @@
 #include "protocol.h"
 #include "supervisor.h"
 #include "client_contract.h"
+#include "key_mapping.h"
 #include "../../esphome-components/host/runtime_preflight.h"
 #include <array>
 #include <cerrno>
@@ -25,6 +26,8 @@ using tpp06_service::DIRECTORY;
 using tpp06_service::SOCKET;
 static const char service_build_contract[] __attribute__((used, section(".tpp06.service"))) =
     "TPP06_RELAY_SERVICE_V2:switch3";
+static const char service_key_map[] __attribute__((used, section(".tpp06.keymap"))) =
+    "TPP06_RELAY_KEY_MAP_V1:" TPP06_SERVICE_KEY_MAP;
 
 class ServiceEngine final : public RelayEngine {
  public:
@@ -115,6 +118,7 @@ static void handle_client(int fd, RelayEngine &engine) {
 static int serve_switch() {
   if (stopped) return 0;
   ServiceEngine engine;
+  tpp06_service::apply_key_map(engine);
   engine.set_control_enabled(true);
   engine.setup();
   if (!engine.ready()) { engine.on_shutdown(); return 1; }
@@ -188,6 +192,10 @@ static int probe_status() {
 }
 
 int main(int argc, char **argv) {
+  if (argc == 2 && std::strcmp(argv[1], "--key-map") == 0) {
+    std::puts(service_key_map);  // Read only, no root or hardware needed.
+    return 0;
+  }
   if (argc > 1 && std::strcmp(argv[1], "--tpp06-runtime-preflight") == 0)
     return argc == 4 ? tpp06_runtime::preflight(argv[2], argv[3]) : 2;
   if (argc == 3 && std::strcmp(argv[1], "--check-client") == 0) {
@@ -199,11 +207,13 @@ int main(int argc, char **argv) {
                     std::strcmp(argv[1], "--supervise-switch") != 0 &&
                     std::strcmp(argv[1], "--status") != 0)) {
     std::puts(service_build_contract);
+    std::puts(service_key_map);
     std::puts("TPP06 relay service candidate. Requires root to control hardware; not an installer.\n"
               "--tpp06-runtime-preflight DIR FILE: read-only libc/kernel checks; no hardware.\n"
               "--check-client FILE: read-only ELF client contract (no execution).\n"
               "--status: read-only local status (no hardware open, start or write).\n"
-              "--serve-switch: F1/F2/F3 -> relay 1/2/3; foreground worker.\n"
+              "--key-map: compiled F1/F2/F3 mapping, read only.\n"
+              "--serve-switch: compiled key mapping; foreground worker.\n"
               "--supervise-switch: independent worker, at most 3 crash retries.\n"
               "No HA/network dependency, stock launch, hardware-fault reset or output reset.");
     return argc == 1 || (argc == 2 && std::strcmp(argv[1], "--help") == 0) ? 0 : 2;

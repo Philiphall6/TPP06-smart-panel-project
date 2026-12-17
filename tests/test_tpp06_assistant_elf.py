@@ -12,7 +12,7 @@ from tpp06_assistant_core import AssistantError
 
 
 def synthetic(arch=4, extra=b"", flags=0x05000200, segment_type=1, machine=40,
-              contract=None, contract_section=".tpp06.relay", preflight=None):
+              contract=None, contract_section=".tpp06.relay", preflight=None, key_map=None):
     attributes = bytes((6, arch)) + extra
     group = b"\1" + struct.pack("<I", 5 + len(attributes)) + attributes
     subsection = b"aeabi\0" + group
@@ -24,12 +24,16 @@ def synthetic(arch=4, extra=b"", flags=0x05000200, segment_type=1, machine=40,
     preflight_name_offset = len(names)
     if preflight is not None:
         names += b".tpp06.preflight\0"
+    key_map_name_offset = len(names)
+    if key_map is not None:
+        names += b".tpp06.keymap\0"
     names_offset = 84
     arm_offset = names_offset + len(names)
     contract_offset = arm_offset + len(arm)
     preflight_offset = contract_offset + len(contract or b"")
-    sections_offset = (preflight_offset + len(preflight or b"") + 3) & ~3
-    section_count = 3 + (contract is not None) + (preflight is not None)
+    key_map_offset = preflight_offset + len(preflight or b"")
+    sections_offset = (key_map_offset + len(key_map or b"") + 3) & ~3
+    section_count = 3 + (contract is not None) + (preflight is not None) + (key_map is not None)
     output = bytearray(sections_offset + section_count * 40)
     output[:16] = b"\x7fELF\x01\x01\x01" + bytes(9)
     struct.pack_into("<HHIIIIIHHHHHH", output, 16, 2, machine, 1, 0x10034, 52, sections_offset,
@@ -45,6 +49,10 @@ def synthetic(arch=4, extra=b"", flags=0x05000200, segment_type=1, machine=40,
         output[preflight_offset:preflight_offset + len(preflight)] = preflight
         struct.pack_into("<IIIIIIIIII", output, sections_offset + 40 * (3 + (contract is not None)),
                          preflight_name_offset, 1, 2, 0, preflight_offset, len(preflight), 0, 0, 1, 0)
+    if key_map is not None:
+        output[key_map_offset:key_map_offset + len(key_map)] = key_map
+        struct.pack_into("<IIIIIIIIII", output, sections_offset + 40 * (section_count - 1),
+                         key_map_name_offset, 1, 2, 0, key_map_offset, len(key_map), 0, 0, 1, 0)
     struct.pack_into("<IIIIIIIIII", output, sections_offset + 40, 1, 3, 0, 0, names_offset, len(names), 0, 0, 1, 0)
     struct.pack_into("<IIIIIIIIII", output, sections_offset + 80, 11, 0x70000003, 0, 0, arm_offset, len(arm), 0, 0, 1, 0)
     return output

@@ -9,7 +9,7 @@ substitutions:
 packages:
   release:
     url: https://github.com/Philiphall6/TPP06-smart-panel-project
-    ref: prepare-v0.2-esphome-2026.12
+    ref: v0.2.0
     files:
       - esphome/tpp06-lvgl-complete.yaml
       - esphome/packages/web-browser.yaml
@@ -19,7 +19,7 @@ external_components:
   - source:
       type: git
       url: https://github.com/Philiphall6/TPP06-smart-panel-project
-      ref: prepare-v0.2-esphome-2026.12
+      ref: v0.2.0
       path: esphome-components
     refresh: never
     components:
@@ -29,5 +29,5 @@ external_components:
 # tpp06_vnc_password: "..."
 
 dashboard_import:
-  package_import_url: github://Philiphall6/TPP06-smart-panel-project/esphome/tpp06-lvgl-vnc.yaml@prepare-v0.2-esphome-2026.12
+  package_import_url: github://Philiphall6/TPP06-smart-panel-project/esphome/tpp06-lvgl-vnc.yaml@v0.2.0
   import_full_config: true

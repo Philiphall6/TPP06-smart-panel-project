@@ -401,6 +401,12 @@ nouveaux boutons n'ont exécuté aucune opération sur le panneau durant leur d�
 
 ## 5. Fichiers auxiliaires reconnus
 
+Le service relais V2 déjà installé dispose aussi d’un parcours distinct de
+mise à jour, contrôle puis reboot. Le paquet fournit les variantes `123` et
+`321` et l’assistant vérifie l’ordre choisi avant toute installation :
+[guide complet et commandes manuelles](28-service-relais-mise-a-jour.md).
+Pour l’affichage HA, voir le [tutoriel VNC dédié](27-vnc-home-assistant.md).
+
 Le paquet de sources ne contient aucun binaire personnel, dump ou clé.
 Le logo public est inclus. Le bouton **Préparer les outils** télécharge sur demande
 les fichiers NAND et ADB ci-dessous et les renomme correctement. Dropbear reste à

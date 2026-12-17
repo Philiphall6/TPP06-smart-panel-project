@@ -91,7 +91,7 @@ esphome:
       - lambda: id(panel_backlight).set_percent(id(mobile_brightness));
   project:
     name: philiphall6.tpp06
-    version: "0.2.0-dev"
+    version: "0.2.0"
   build_flags:
     - -static
     # Keep debug/symbol tables out of the OTA payload on the small /data volume.
@@ -110,7 +110,7 @@ external_components:
   - source:
       type: git
       url: https://github.com/Philiphall6/TPP06-smart-panel-project
-      ref: prepare-v0.2-esphome-2026.12
+      ref: v0.2.0
       path: esphome-components
     refresh: 5min
     components:
@@ -217,6 +217,7 @@ api:
     key: "${api_encryption_key}"
   on_client_connected:
     - script.execute: tpp06_refresh_connection
+    - script.execute: tpp06_request_weather
   on_client_disconnected:
     - script.execute: tpp06_refresh_connection
 
@@ -231,7 +232,7 @@ ota:
 dashboard_import:
   # "Take control" copies the complete LVGL configuration into Device Builder.
   # The owner can then freely edit every page, widget and Home Assistant action.
-  package_import_url: github://Philiphall6/TPP06-smart-panel-project/esphome/tpp06-lvgl-modern.yaml@prepare-v0.2-esphome-2026.12
+  package_import_url: github://Philiphall6/TPP06-smart-panel-project/esphome/tpp06-lvgl-modern.yaml@v0.2.0
   import_full_config: true
 
 # [TPP06] IMPORTS ET DIAGNOSTICS : textes, météo, lumières et volet HA
@@ -570,6 +571,16 @@ script:
                 id: mobile_wifi_keyboard
                 textarea: mobile_wifi_password
             - lvgl.page.show: page_wifi_settings
+  # Read HA's cached values at wake/reconnect, even when they did not change.
+  # A reply (not sending a request) updates the existing receipt timestamps.
+  - id: tpp06_request_weather
+    mode: restart
+    then:
+      - delay: 1s
+      - lambda: |-
+          static esphome::tpp06_ui::WeatherRefresh refresh;
+          refresh.request(esphome::api::global_api_server, "${weather_entity}",
+                          millis(), !id(mobile_ui).is_paused());
   - id: tpp06_refresh_weather
     then:
       - lambda: |-
@@ -717,6 +728,11 @@ script:
 
 # [TPP06] ACTUALISATION : tâches périodiques
 interval:
+  # Fallback for an always-on screen. No extra reads while LVGL is sleeping.
+  - interval: 15min
+    startup_delay: 5s
+    then:
+      - script.execute: tpp06_request_weather
   - interval: 2s
     then:
       - script.execute: tpp06_refresh_connection
@@ -754,6 +770,7 @@ lvgl:
   on_resume:
     - lambda: id(panel_backlight).wake();
     - script.execute: tpp06_refresh_clock
+    - script.execute: tpp06_request_weather
   bg_color: "${ui_background}"
   bg_grad_color: 0x1C2331
   bg_grad_dir: VER

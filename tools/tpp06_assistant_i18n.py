@@ -2,6 +2,7 @@
 import weakref
 
 EN = {
+    "Ordre F1/F2/F3 : 123 ou 321 selon votre matériel": "F1/F2/F3 order: 123 or 321 according to your hardware",
     "Mettre à jour le service Linux installé": "Update the installed Linux service",
     "Service relais V2 uniquement : sauvegarde, contrôle Linux et remplacement. Aucun reboot automatique.": "V2 relay service only: backup, Linux compatibility check and replacement. No automatic reboot.",
     "Contrôler la mise à jour Linux": "Check the Linux service update",

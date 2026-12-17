@@ -35,6 +35,14 @@ class RelayServiceTests(unittest.TestCase):
                          'return service_main(1,args);}\n',
                          [DRIVER / "relay_engine.cpp", DRIVER / "service_client.cpp"])
 
+    def test_compiled_mapping_applies_without_network_or_hardware(self):
+        for mapping in ("123", "321", "231"):
+            self.compile_run('#include "key_mapping.h"\n#include <cassert>\n'
+                             'struct Fake {unsigned keys[3]; void set_key_channel(unsigned i,unsigned c){keys[i]=c;}};\n'
+                             'int main(){Fake engine; tpp06_service::apply_key_map(engine);'
+                             'for(unsigned i=0;i<3;++i) assert(engine.keys[i]==unsigned(tpp06_service::KEY_MAP[i]-\'1\'));}\n',
+                             flags=['-DTPP06_SERVICE_KEY_MAP="'+mapping+'"'])
+
     def test_protocol_rejects_ambiguous_or_destructive_requests(self):
         self.compile_run(r'''
 #include "protocol.h"

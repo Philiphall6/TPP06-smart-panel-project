@@ -19,7 +19,7 @@ import shutil
 import tpp06_assistant_jobs as jobs
 import tpp06_assistant_relays as stage
 from tpp06_assistant_core import safe_failure, connect_adb
-from tpp06_relay_contract import check, check_preflight
+from tpp06_relay_contract import check, check_preflight, parse_key_map, service_key_map
 from tpp06_relay_handoff import _run, _matches
 from tpp06_relay_tools import compatible_session
 
@@ -123,9 +123,12 @@ def _space(job, extra=0):
          f"{(stage.RESERVE + stage.HANDOFF_OVERHEAD + extra + 1023) // 1024}")
 
 
-def install(session, parent, service, *, confirmed_on_site=False):
+def install(session, parent, service, *, confirmed_on_site=False, key_map="123"):
     jobs.require(confirmed_on_site is True, "Présence sur place avec récupération UART à confirmer.")
     service = Path(service)
+    key_map = parse_key_map(key_map)
+    jobs.require(service_key_map(service) == key_map,
+                 "Le service sélectionné ne correspond pas à l’ordre F1/F2/F3 demandé. Aucun fichier installé.")
     expected = stage._local(service)
     jobs.require(check(service, "service")["sha256"] == expected["sha256"] and
                  check_preflight(service)["sha256"] == expected["sha256"], "Contrat du candidat non conforme.")
@@ -303,6 +306,8 @@ def main(argv=None):
     parser.add_argument("--adb", default="adb")
     parser.add_argument("--backup-dir", type=Path)
     parser.add_argument("--service", type=Path)
+    parser.add_argument("--key-map", type=parse_key_map, default="123",
+                        help="Expected compiled F1/F2/F3 mapping; 123 by default, 321 only for verified inverted wiring")
     parser.add_argument("--journal", type=Path)
     parser.add_argument("--confirm-on-site", action="store_true", help="Stable power, UART recovery, no concurrent OTA")
     args = parser.parse_args(argv)
@@ -315,7 +320,7 @@ def main(argv=None):
     try:
         session = connect_adb(args.host, getpass.getpass("Mot de passe root (non enregistré) : "), args.adb)
         if args.action == "install":
-            report = install(session, args.backup_dir, args.service, confirmed_on_site=True)
+            report = install(session, args.backup_dir, args.service, confirmed_on_site=True, key_map=args.key_map)
         elif args.action == "status":
             report = inspect(session, args.journal)
         else:
